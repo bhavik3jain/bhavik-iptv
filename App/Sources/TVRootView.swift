@@ -106,7 +106,6 @@ struct TVEditElsewhereView: View {
         VStack(alignment: .leading, spacing: 40) {
             TVPageHeader(title)
             TVNoticeCard(systemName: "ipad.and.iphone", title: String(localized: "Use Hearth on your iPhone, iPad or Mac"), message: message)
-                .frame(maxWidth: 1200, alignment: .leading)
             Spacer()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

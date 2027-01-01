@@ -183,6 +183,79 @@ final class TVFlows: XCTestCase {
         expectFocus("Multi-view")
     }
 
+    // MARK: PIN and Settings
+
+    /// The keypad sat in a tvOS sheet narrower and shorter than itself: 3, 6
+    /// and 9 were cut in half, and 0 was under the edge (2026-12-31).
+    func testThePINKeypadFitsTheScreen() throws {
+        app.terminate()
+        app.launchArguments = ["-StubProvider", "YES", "-InMemoryStores", "YES", "-SeedPIN", "1234"]
+        app.launch()
+        XCTAssertTrue(waitForGate(toBeShowing: true, timeout: 15))
+        press(.select)
+        let screen = app.windows.firstMatch.frame
+        for key in ["1", "3", "9", "0", "Cancel"] {
+            let button = app.buttons[key].firstMatch
+            XCTAssertTrue(button.waitForExistence(timeout: 5), "No \(key) key")
+            XCTAssertTrue(screen.contains(button.frame), "\(key) is at \(button.frame)")
+            XCTAssertTrue(button.isHittable, "\(key) is cut off")
+        }
+        press(.menu)
+        XCTAssertTrue(waitForGate(toBeShowing: true), "Menu should go back to the gate")
+    }
+
+    /// Choosing a language pushed an empty grey page and dropped focus back
+    /// on the tab bar (2026-12-31).
+    func testASettingsPickerOffersItsChoices() throws {
+        press(.right, times: 5)
+        expectFocus("Settings")
+        press(.down, times: 3)
+        press(.select)
+        // A menu holds focus itself, unnamed, so look for a choice.
+        let choice = app.descendants(matching: .any)["Arabic"].firstMatch
+        XCTAssertTrue(choice.waitForExistence(timeout: 5), "The languages should be listed")
+        press(.menu)
+        // The closing menu swallows a press made at once.
+        Thread.sleep(forTimeInterval: 1)
+        press(.up)
+        expectFocus("Household")
+    }
+
+    /// The warning fills the screen. Drawn there as the phone's one column,
+    /// its buttons fell under the edge with nothing in focus, and the remote
+    /// was stuck (found before it shipped, 2026-12-31).
+    func testTheStreamLimitWarningCanBeAnswered() throws {
+        relaunch(adding: ["-SeedContinueOffers", "YES"])
+        press(.right)
+        expectFocus("Live TV")
+        press(.down)
+        expectFocus("On now")
+        press(.select)
+        expectFocus("Watch anyway")
+        press(.down)
+        expectFocus("Cancel")
+        press(.select)
+        expectFocus("On now")
+    }
+
+    /// The player opens over the closing warning: two full-screen covers
+    /// trading places, which tvOS can answer by showing neither.
+    func testWatchAnywayOpensThePlayer() throws {
+        relaunch(adding: ["-SeedContinueOffers", "YES"])
+        press(.right)
+        expectFocus("Live TV")
+        press(.down)
+        expectFocus("On now")
+        press(.select)
+        expectFocus("Watch anyway")
+        press(.select)
+        Thread.sleep(forTimeInterval: 6)
+        XCTAssertFalse(app.focusDescription.contains("On now"), "The player should be up, found \(app.focusDescription)")
+        press(.select) // the controls
+        press(.up)
+        moveFocus(to: "Keep playing in the background")
+    }
+
     // MARK: Household
 
     /// It used to open as a narrow card, with controls the TV can't honor.

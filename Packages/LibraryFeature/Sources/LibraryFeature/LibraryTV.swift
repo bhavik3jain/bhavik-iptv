@@ -100,7 +100,7 @@ struct TVDetailLayout<Actions: View, Info: View, Content: View>: View {
                 HStack(alignment: .top, spacing: 64) {
                     TVPosterArtwork(title: title, url: artworkURL)
                         .frame(width: 380)
-                        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                        .clipShape(RoundedRectangle(cornerRadius: HearthTVMetrics.cardRadius, style: .continuous))
                         .shadow(color: .black.opacity(0.5), radius: 30, y: 16)
                     VStack(alignment: .leading, spacing: 22) {
                         Text(title)
@@ -117,9 +117,13 @@ struct TVDetailLayout<Actions: View, Info: View, Content: View>: View {
                         actions
                             .padding(.vertical, 12)
                             .hearthFocusSection()
-                        info
+                        // Only the words stop at a readable width; the
+                        // buttons may use the whole line.
+                        VStack(alignment: .leading, spacing: 22) {
+                            info
+                        }
+                        .frame(maxWidth: 1100, alignment: .leading)
                     }
-                    .frame(maxWidth: 1100, alignment: .leading)
                 }
                 content
             }
@@ -161,7 +165,7 @@ struct TVPlotText: View {
 
     var body: some View {
         Text(text)
-            .font(.hearthText(27, relativeTo: .body))
+            .font(.hearthTVBody)
             .foregroundStyle(HearthColor.textOnArtwork)
             .lineLimit(lines)
             .fixedSize(horizontal: false, vertical: true)

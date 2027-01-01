@@ -116,6 +116,10 @@ struct LaunchOptions: Equatable, Sendable {
     /// `-SeedContinueOffers YES`: with the demo, other devices "playing" for
     /// Bhavik, for Continue on Apple TV's offers on the TV's Home.
     var seedContinueOffers = false
+    /// `-HoldLaunchScreen 6`: keep the launch screen up that many seconds. A
+    /// new device waits up to 15 s on it for the household; a simulator with
+    /// no iCloud account skips past it before anyone can look at it.
+    var holdLaunchScreen: TimeInterval = 0
 
     static let empty = LaunchOptions()
 
@@ -143,6 +147,7 @@ struct LaunchOptions: Equatable, Sendable {
         sourceProbe = values["SourceProbe"].flatMap(Self.nonEmpty)
         initializeCloudKitSchema = Self.flag(values["InitializeCloudKitSchema"])
         seedContinueOffers = Self.flag(values["SeedContinueOffers"])
+        holdLaunchScreen = values["HoldLaunchScreen"].flatMap(TimeInterval.init).map { min(max($0, 0), 60) } ?? 0
     }
 
     private init() {}

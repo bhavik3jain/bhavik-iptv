@@ -11,12 +11,34 @@ struct AcknowledgementsScreen: View {
     @State private var showsFontLicense = false
 
     var body: some View {
+        if layout == .tv {
+            TVPage(spacing: 40) {
+                TVPageHeader(String(localized: "Acknowledgements", bundle: .module))
+                thanks
+                    .frame(maxWidth: HearthTVMetrics.readableWidth, alignment: .leading)
+                // Nothing on these cards opens on a TV, so each takes focus
+                // itself, or the page couldn't be scrolled.
+                vlcKitCard.hearthTVReadable()
+                fontsCard
+                appleSamplesCard.hearthTVReadable()
+            }
+            .toolbar(.hidden, for: .automatic)
+        } else {
+            touchBody
+        }
+    }
+
+    private var thanks: some View {
+        Text("Hearth is built with open-source software and fonts. Thank you to the people who make them.", bundle: .module)
+            .font(.hearthBody)
+            .foregroundStyle(HearthColor.textSecondary)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var touchBody: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: HearthMetrics.sectionSpacing) {
-                Text("Hearth is built with open-source software and fonts. Thank you to the people who make them.", bundle: .module)
-                    .font(.hearthBody)
-                    .foregroundStyle(HearthColor.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                thanks
                 vlcKitCard
                 fontsCard
                 appleSamplesCard
@@ -40,13 +62,16 @@ struct AcknowledgementsScreen: View {
         ) {
             BodyText(Acknowledgements.vlcKitNotice)
             BodyText(Acknowledgements.vlcKitSourceOffer)
-            VStack(alignment: .leading, spacing: 4) {
-                Text(verbatim: Acknowledgements.vlcKitSourceURL.absoluteString)
-                Text(verbatim: Acknowledgements.vlcSourceURL.absoluteString)
+            // The TV writes each address under its link's name below.
+            if layout != .tv {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(verbatim: Acknowledgements.vlcKitSourceURL.absoluteString)
+                    Text(verbatim: Acknowledgements.vlcSourceURL.absoluteString)
+                }
+                .font(.hearthMono(12, relativeTo: .caption))
+                .foregroundStyle(HearthColor.textTertiary)
+                .hearthTextSelectable()
             }
-            .font(.hearthMono(12, relativeTo: .caption))
-            .foregroundStyle(HearthColor.textTertiary)
-            .hearthTextSelectable()
             VStack(alignment: .leading, spacing: 0) {
                 CardLink(String(localized: "VLCKit source code", bundle: .module), systemImage: "chevron.left.forwardslash.chevron.right", url: Acknowledgements.vlcKitSourceURL)
                 CardLink(String(localized: "libVLC source code", bundle: .module), systemImage: "chevron.left.forwardslash.chevron.right", url: Acknowledgements.vlcSourceURL)
@@ -77,7 +102,7 @@ struct AcknowledgementsScreen: View {
                             .font(.hearthFootnote)
                             .foregroundStyle(HearthColor.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
-                        Link(destination: font.projectURL) {
+                        ProjectLink(destination: font.projectURL) {
                             Text(verbatim: font.projectURL.absoluteString)
                                 .font(.hearthMono(12, relativeTo: .caption))
                                 .foregroundStyle(HearthColor.accent)
@@ -91,13 +116,7 @@ struct AcknowledgementsScreen: View {
             BodyText(String(localized: "Bundled unmodified under the SIL Open Font License, Version 1.1.", bundle: .module))
             if let text = Acknowledgements.fontLicenseText() {
                 HearthDisclosureGroup(isExpanded: $showsFontLicense) {
-                    Text(verbatim: text)
-                        .font(.hearthMono(11, relativeTo: .caption2))
-                        .foregroundStyle(HearthColor.textSecondary)
-                        .hearthTextSelectable()
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.top, 8)
+                    LicenceText(text: text)
                 } label: {
                     Text("Full licence text", bundle: .module)
                         .font(.hearthText(15, weight: .medium, relativeTo: .body))
@@ -125,6 +144,54 @@ struct AcknowledgementsScreen: View {
 }
 
 // MARK: - Pieces
+
+/// The licence in full. A TV scrolls from one thing it can focus to the
+/// next, so there each paragraph is one; as a single text, everything past
+/// the first screenful was out of reach.
+private struct LicenceText: View {
+    let text: String
+    @Environment(\.hearthLayout) private var layout
+
+    var body: some View {
+        if layout == .tv {
+            VStack(alignment: .leading, spacing: 8) {
+                ForEach(Array(text.components(separatedBy: "\n\n").enumerated()), id: \.offset) { _, paragraph in
+                    words(paragraph)
+                        .padding(16)
+                        .hearthTVReadable()
+                }
+            }
+        } else {
+            words(text)
+                .hearthTextSelectable()
+                .padding(.top, 8)
+        }
+    }
+
+    private func words(_ text: String) -> some View {
+        Text(verbatim: text)
+            .font(.hearthMono(11, relativeTo: .caption2))
+            .foregroundStyle(HearthColor.textSecondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// A link where there is a browser to open it; the TV has none, and a button
+/// that does nothing is worse than an address to read.
+private struct ProjectLink<Label: View>: View {
+    let destination: URL
+    @ViewBuilder let label: Label
+    @Environment(\.hearthLayout) private var layout
+
+    var body: some View {
+        if layout == .tv {
+            label
+        } else {
+            Link(destination: destination) { label }
+        }
+    }
+}
 
 private struct AcknowledgementCard<Content: View>: View {
     let title: String
@@ -175,7 +242,26 @@ private struct CardLink: View {
         self.url = url
     }
 
+    @Environment(\.hearthLayout) private var layout
+
     var body: some View {
+        if layout == .tv {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title)
+                    .font(.hearthTVBody)
+                    .foregroundStyle(HearthColor.textPrimary)
+                Text(verbatim: url.absoluteString)
+                    .font(.hearthTVMono)
+                    .foregroundStyle(HearthColor.accent)
+            }
+            .padding(.vertical, 8)
+            .accessibilityElement(children: .combine)
+        } else {
+            link
+        }
+    }
+
+    private var link: some View {
         Link(destination: url) {
             HStack(spacing: 10) {
                 Image(systemName: systemImage)

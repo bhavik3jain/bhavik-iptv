@@ -577,7 +577,7 @@ private struct TVLiveBadge: View {
         HStack(spacing: 10) {
             Circle().fill(HearthColor.onAccent).frame(width: 12, height: 12)
             Text("LIVE")
-                .font(.hearthText(22, weight: .bold, relativeTo: .caption))
+                .font(.hearthText(24, weight: .bold, relativeTo: .caption))
                 .tracking(1)
         }
         .foregroundStyle(HearthColor.onAccent)
@@ -628,7 +628,7 @@ private struct TVPlayerErrorPanel: View {
         .padding(56)
         .frame(maxWidth: 900)
         .background(
-            RoundedRectangle(cornerRadius: 36, style: .continuous)
+            RoundedRectangle(cornerRadius: HearthTVMetrics.panelRadius, style: .continuous)
                 .fill(HearthColor.surface.opacity(0.96))
         )
         .accessibilityElement(children: .contain)

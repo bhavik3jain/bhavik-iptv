@@ -136,6 +136,9 @@ final class AppModel {
         startObserving(services)
         Task { await services.playback.downloadsLaunched() }
         Task { await services.catalog.warmUp() }
+        #if DEBUG
+        if launch.holdLaunchScreen > 0 { try? await Task.sleep(for: .seconds(launch.holdLaunchScreen)) }
+        #endif
         phase = .ready
         readyWaiters.forEach { $0.resume() }
         readyWaiters.removeAll()

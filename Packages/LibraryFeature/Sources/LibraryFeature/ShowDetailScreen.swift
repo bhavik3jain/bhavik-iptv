@@ -84,7 +84,7 @@ private struct ShowDetailContent: View {
     /// seasons as buttons over a shelf of the chosen season's episodes.
     private func tvDetail(grouping: SeasonGrouping, progress: [String: ProgressRecord], target: ShowPlayTarget?, seasonCount: Int?) -> some View {
         TVDetailLayout(title: series.name, metaParts: MetaLine.series(series, seasonCount: seasonCount), artworkURL: series.posterURL) {
-            HStack(spacing: 24) {
+            TVButtonFlow {
                 if let target {
                     Button {
                         playEpisode(target.episode, start: target.startPosition, grouping: grouping)
@@ -157,7 +157,7 @@ private struct ShowDetailContent: View {
         } else {
             switch loadState {
             case .idle, .loading:
-                ProgressView().tint(HearthColor.accent)
+                HearthSpinner()
             case .failed(let message):
                 VStack(alignment: .leading, spacing: 24) {
                     TVNoticeCard(systemName: "exclamationmark.triangle", title: String(localized: "Couldn't load the episodes", bundle: .module), message: message)

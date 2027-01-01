@@ -290,12 +290,14 @@ private struct PINKeyBody: View {
     let configuration: ButtonStyleConfiguration
     let size: CGFloat
     @Environment(\.isEnabled) private var isEnabled
-    /// The remote's focus on the TV (a keyboard's elsewhere): amber, lifted.
+    /// The remote's focus on the TV: white and lifted, as every button
+    /// there. A keyboard's elsewhere: amber.
     @Environment(\.isFocused) private var isFocused
+    @Environment(\.hearthLayout) private var layout
 
     var body: some View {
         configuration.label
-            .foregroundStyle(isFocused ? HearthColor.onAccent : HearthColor.textPrimary)
+            .foregroundStyle(isFocused ? (layout == .tv ? HearthColor.background : HearthColor.onAccent) : HearthColor.textPrimary)
             .frame(width: size, height: size)
             .background(
                 Circle().fill(fill)
@@ -308,7 +310,7 @@ private struct PINKeyBody: View {
     }
 
     private var fill: Color {
-        if isFocused { return HearthColor.accent }
+        if isFocused { return layout == .tv ? HearthColor.textPrimary : HearthColor.accent }
         return configuration.isPressed ? HearthColor.dashedStroke : HearthColor.surfaceRaised
     }
 }
@@ -362,7 +364,7 @@ struct PINStepHeader: View {
 
     var body: some View {
         if let profile = step.avatar {
-            AvatarTile(name: profile.name, palette: profile.avatarColor, symbol: profile.avatarSymbol, size: 76, isLocked: profile.hasPIN)
+            AvatarTile(name: profile.name, palette: profile.avatarColor, symbol: profile.avatarSymbol, size: HearthScale.length(76), isLocked: profile.hasPIN)
                 .accessibilityHidden(true)
         } else {
             PINLockGlyph()
@@ -374,7 +376,7 @@ struct PINStepHeader: View {
 /// particular profile.
 struct PINLockGlyph: View {
     var body: some View {
-        CardTile(systemName: "lock.fill", size: 64)
+        CardTile(systemName: "lock.fill", size: HearthScale.length(64))
     }
 }
 
@@ -405,23 +407,39 @@ private struct PINFlowPresenter: ViewModifier {
     @Binding var request: PINFlowRequest?
     let verify: (String, [UUID]) -> Bool
     @State private var passed: PINFlowRequest?
+    @Environment(\.hearthLayout) private var layout
 
     func body(content: Content) -> some View {
-        content.sheet(item: $request, onDismiss: {
-            guard let passed else { return }
-            self.passed = nil
-            passed.perform()
-        }) { request in
-            PINStepsSheet(
-                steps: request.steps,
-                verify: verify,
-                onPassed: {
-                    passed = request
-                    self.request = nil
-                },
-                onCancel: { self.request = nil }
-            )
+        if layout == .tv {
+            // The whole screen: a tvOS sheet is a card narrower and shorter
+            // than the keypad, which cut off its right-hand keys and hid 0
+            // and delete below the edge.
+            content.hearthFullScreenCover(item: $request) { request in
+                steps(request)
+                    // Runs as the cover goes, `.sheet`'s onDismiss.
+                    .onDisappear(perform: finish)
+            }
+        } else {
+            content.sheet(item: $request, onDismiss: finish) { steps($0) }
         }
+    }
+
+    private func finish() {
+        guard let passed else { return }
+        self.passed = nil
+        passed.perform()
+    }
+
+    private func steps(_ request: PINFlowRequest) -> some View {
+        PINStepsSheet(
+            steps: request.steps,
+            verify: verify,
+            onPassed: {
+                passed = request
+                self.request = nil
+            },
+            onCancel: { self.request = nil }
+        )
     }
 }
 

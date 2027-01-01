@@ -52,19 +52,41 @@ public struct HearthLogo: View {
     /// The name the lockup shows until the product is renamed.
     public static let defaultWordmark = "Hearth"
 
+    /// Where the lockup sits, which decides its size.
+    public enum Size: Sendable {
+        /// A page's header: a 28-pt mark, 56 on the TV.
+        case regular
+        /// Alone in the middle of the launch screen: the same on a phone;
+        /// on the TV a 160-pt mark, as large as a TV app opens with.
+        case launch
+
+        func mark(onTV: Bool) -> CGFloat {
+            guard onTV else { return 28 }
+            return self == .launch ? 160 : 56
+        }
+    }
+
     public var wordmark: String?
+    public var size: Size
 
     public init(wordmark: String? = HearthLogo.defaultWordmark) {
+        self.init(wordmark: wordmark, size: .regular)
+    }
+
+    public init(wordmark: String? = HearthLogo.defaultWordmark, size: Size) {
         self.wordmark = wordmark
+        self.size = size
     }
 
     public var body: some View {
-        HStack(spacing: 10) {
-            HearthLogoMark()
+        // The name and the gap keep their proportions to the 28-pt mark.
+        let mark = size.mark(onTV: HearthScale.isTV)
+        HStack(spacing: mark * 10 / 28) {
+            HearthLogoMark(size: mark)
             if let wordmark {
                 Text(wordmark)
-                    .font(.hearthDisplay(21, weight: .bold, relativeTo: .title2))
-                    .tracking(-0.21)
+                    .font(.hearthDisplay(mark * 21 / 28, weight: .bold, relativeTo: .title2))
+                    .tracking(-0.0075 * mark)
                     .foregroundStyle(HearthColor.textPrimary)
             }
         }
@@ -106,7 +128,7 @@ public struct ProfileTile: View {
                         .lineLimit(1)
                     if isLocked {
                         Image(systemName: "lock.fill")
-                            .font(.system(size: 11, weight: .semibold))
+                            .font(.hearthSymbol(11))
                             .foregroundStyle(HearthColor.textSecondary)
                     }
                 }
@@ -141,7 +163,7 @@ public struct StatusChip: View {
         HStack(spacing: 5) {
             if let systemImage {
                 Image(systemName: systemImage)
-                    .font(.system(size: 10, weight: .semibold))
+                    .font(.hearthSymbol(10))
                     .accessibilityHidden(true)
             }
             Text(title)
@@ -149,9 +171,30 @@ public struct StatusChip: View {
                 .lineLimit(1)
         }
         .foregroundStyle(HearthColor.textSecondary)
-        .padding(.horizontal, 8)
-        .frame(minHeight: 22)
+        .padding(.horizontal, HearthScale.length(8))
+        .frame(minHeight: HearthScale.length(22))
         .background(Capsule().fill(HearthColor.surface))
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// The waiting spinner: the system's, in Hearth's colours and large enough
+/// to see on the TV, where the system's own is a phone's.
+public struct HearthSpinner: View {
+    public var color: Color
+    public var size: ControlSize
+
+    public init(color: Color = HearthColor.accent, size: ControlSize = .regular) {
+        self.color = color
+        self.size = size
+    }
+
+    public var body: some View {
+        ProgressView()
+            .controlSize(size)
+            .tint(color)
+            // tvOS draws every control size alike.
+            .scaleEffect(HearthScale.isTV ? 1.8 : 1)
+            .padding(HearthScale.isTV ? 16 : 0)
     }
 }

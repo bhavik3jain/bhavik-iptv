@@ -22,22 +22,28 @@ struct BackgroundPlaybackBar: View {
     private var tvBar: some View {
         HStack(spacing: 12) {
             Button(action: onReturn) {
-                Label {
-                    Text(item.title).lineLimit(1)
-                } icon: {
+                HStack(spacing: 10) {
                     Image(systemName: item.systemImage)
+                    // Two lines: on one, the name of nearly every channel
+                    // was cut to its first few letters.
+                    Text(item.title)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.leading)
+                        .minimumScaleFactor(0.95)
                 }
+                .font(.hearthTVEyebrow)
             }
             // Beside the tab bar, whose eight tabs (Profiles since
-            // 2026-11-10) leave about this much on a 1920-point screen.
-            .frame(maxWidth: 200)
+            // 2026-11-10) leave about 304 points on a 1920-point screen for
+            // this, the gap and the stop button.
+            .frame(maxWidth: 226)
             .accessibilityLabel(Text(item.returnLabel))
             Button(action: onStop) {
                 Image(systemName: "xmark")
             }
             .accessibilityLabel(Text(item.stopLabel))
         }
-        .buttonStyle(.hearthTV)
+        .buttonStyle(.hearthTV(isCompact: true))
         .hearthFocusSection()
     }
 

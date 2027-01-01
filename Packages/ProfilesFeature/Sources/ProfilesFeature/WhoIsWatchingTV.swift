@@ -33,7 +33,6 @@ struct WhoIsWatchingTVScreen: View {
             if isGate {
                 HStack {
                     HearthLogo()
-                        .scaleEffect(1.5, anchor: .leading)
                     Spacer()
                 }
             }
@@ -63,7 +62,8 @@ struct WhoIsWatchingTVScreen: View {
                 footer(now: context.date)
             }
         }
-        .padding(.horizontal, HearthTVMetrics.gutter)
+        // The side margins are tvOS's own safe area, as on every tab: a
+        // second gutter set this page 80 points in from the rest.
         .padding(.vertical, 20)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .hearthScreenBackground()
@@ -121,8 +121,7 @@ struct WhoIsWatchingTVScreen: View {
 
     private var waiting: some View {
         VStack(spacing: 24) {
-            ProgressView()
-                .tint(HearthColor.accent)
+            HearthSpinner()
             Text("Looking for your household in iCloud…", bundle: .module)
                 .font(.hearthTVCallout)
                 .foregroundStyle(HearthColor.textSecondary)
@@ -208,7 +207,7 @@ struct WhoIsWatchingTVScreen: View {
         .padding(.horizontal, 36)
         .padding(.vertical, 24)
         .background(
-            RoundedRectangle(cornerRadius: 28, style: .continuous).fill(HearthColor.surface)
+            RoundedRectangle(cornerRadius: HearthTVMetrics.panelRadius, style: .continuous).fill(HearthColor.surface)
         )
         .hearthFocusSection()
     }
@@ -236,7 +235,7 @@ private struct TVProfileTileLabel: View {
                         .font(.hearthText(30, weight: .semibold, relativeTo: .headline))
                     if isLocked {
                         Image(systemName: "lock.fill")
-                            .font(.system(size: 22, weight: .semibold))
+                            .font(.hearthSymbol(24))
                             .accessibilityLabel(Text("PIN", bundle: .module))
                     }
                 }

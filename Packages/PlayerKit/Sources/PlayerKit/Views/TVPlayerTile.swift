@@ -46,7 +46,7 @@ public struct TVPlayerTile: View {
 }
 
 private enum TVTileMetrics {
-    static let radius: CGFloat = 18
+    static let radius = HearthTVMetrics.cardRadius
     /// Inside the 24 pt between tiles, so a lifted ring never covers a
     /// neighbour.
     static let focusRing: CGFloat = 8
@@ -158,7 +158,7 @@ private struct TVPlayingTile: View {
             if hasSound {
                 HStack(spacing: 8) {
                     Image(systemName: "speaker.wave.2.fill")
-                        .font(.system(size: 18, weight: .bold))
+                        .font(.hearthSymbol(24, weight: .bold))
                     Text("Sound")
                         .font(.hearthText(23, weight: .semibold, relativeTo: .caption))
                 }
@@ -173,7 +173,7 @@ private struct TVPlayingTile: View {
 
             if let sourceName {
                 Text(sourceName)
-                    .font(.hearthText(20, relativeTo: .caption2))
+                    .font(.hearthTVCaption)
                     .foregroundStyle(PlayerPalette.secondaryText)
                     .lineLimit(1)
             }
@@ -198,7 +198,7 @@ private struct TVPlayingTile: View {
             }
             if let hint {
                 Text(hint)
-                    .font(.hearthText(22, weight: .medium, relativeTo: .caption))
+                    .font(.hearthText(24, weight: .medium, relativeTo: .caption))
                     .foregroundStyle(.white)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
@@ -214,7 +214,7 @@ private struct TVPlayingTile: View {
                     .font(.system(size: 34, weight: .semibold))
                     .foregroundStyle(HearthColor.accent)
                 Text(message)
-                    .font(.hearthText(22, relativeTo: .footnote))
+                    .font(.hearthTVCaption)
                     .foregroundStyle(HearthColor.textSecondary)
                     .multilineTextAlignment(.center)
                     .lineLimit(3)

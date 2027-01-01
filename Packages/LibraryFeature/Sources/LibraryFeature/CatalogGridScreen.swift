@@ -246,36 +246,31 @@ struct CatalogGridScreen: View {
     /// tab bar lands on the first thing to watch, not on whichever chip
     /// sits under the tab.
     private var tvBody: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 36) {
-                if !continueCards.isEmpty {
-                    TVLibraryContinueShelf(cards: continueCards, focus: $tvFocus)
-                }
-                ScrollView(.horizontal) {
-                    HStack(spacing: 20) {
-                        tvSortMenu
-                        if chips.chips.count > 1 {
-                            ForEach(chips.chips) { chip in
-                                Button(chip.title) {
-                                    storedCategoryID = chip.categoryID
-                                }
-                                .buttonStyle(.hearthTV(isSelected: chip.categoryID == categoryID))
-                                .accessibilityAddTraits(chip.categoryID == categoryID ? .isSelected : [])
+        TVPage(spacing: 36) {
+            if !continueCards.isEmpty {
+                TVLibraryContinueShelf(cards: continueCards, focus: $tvFocus)
+            }
+            ScrollView(.horizontal) {
+                HStack(spacing: 20) {
+                    tvSortMenu
+                    if chips.chips.count > 1 {
+                        ForEach(chips.chips) { chip in
+                            Button(chip.title) {
+                                storedCategoryID = chip.categoryID
                             }
+                            .buttonStyle(.hearthTV(isSelected: chip.categoryID == categoryID))
+                            .accessibilityAddTraits(chip.categoryID == categoryID ? .isSelected : [])
                         }
                     }
-                    .padding(.vertical, 18)
                 }
-                .scrollIndicators(.hidden)
-                .scrollClipDisabled()
-                .hearthFocusSection()
-
-                tvContent
+                .padding(.vertical, 18)
             }
-            .padding(.bottom, 60)
+            .scrollIndicators(.hidden)
+            .scrollClipDisabled()
+            .hearthFocusSection()
+
+            tvContent
         }
-        .scrollClipDisabled()
-        .hearthScreenBackground()
         .toolbar(.hidden, for: .automatic)
         .defaultFocus($tvFocus, continueCards.isEmpty ? .firstPoster : .firstContinue, priority: .userInitiated)
     }
@@ -336,7 +331,7 @@ struct CatalogGridScreen: View {
                 if let progress {
                     ProgressView(value: progress).frame(width: 600)
                 } else {
-                    ProgressView()
+                    HearthSpinner()
                 }
                 Text(message.isEmpty ? String(localized: "Loading your sources…", bundle: .module) : message)
                     .font(.hearthTVCallout)

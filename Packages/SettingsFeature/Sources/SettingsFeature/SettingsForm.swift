@@ -14,35 +14,45 @@ struct SettingsForm: View {
     @Environment(\.hearthLayout) private var layout
 
     var body: some View {
-        Form {
-            // Settings is a tab on the TV, the one place to switch profile
-            // and reach Household from.
-            if layout == .tv {
-                TVProfileSection()
-            }
-            // The freshest copy of the current profile, so a language picked
-            // a moment ago (or on another device) shows at once.
-            if let current = session.currentProfile {
-                let profile = store.profiles.first { $0.id == current.id } ?? current
-                if !profile.isGuest {
-                    PlaybackSection(profile: profile)
-                }
-            }
-            // A Guest is a visitor: it doesn't get to decide what this device
-            // opens into (PRF-2, PRF-5).
-            if !session.isGuest {
-                DeviceSection()
-            }
-            SourcesSection()
-            CloudSection()
-            StorageSection()
-            AboutSection()
+        if layout == .tv {
+            // Not a Form: tvOS turns a focused Form row's words dark for a
+            // white platter that Hearth's row colour covered, so the row
+            // being chosen went blank; and its pickers push a page that came
+            // up empty.
+            TVPage(spacing: 48) { sections }
+                .font(.hearthTVBody)
+        } else {
+            Form { sections }
+                .formStyle(.grouped)
+                .hearthScrollContentBackgroundHidden()
+                .font(.hearthBody)
+                .hearthScreenBackground()
         }
-        .formStyle(.grouped)
-        .hearthScrollContentBackgroundHidden()
-        .font(.hearthBody)
-        .hearthTVScaledText(layout == .tv)
-        .hearthScreenBackground()
+    }
+
+    @ViewBuilder private var sections: some View {
+        // Settings is a tab on the TV, the one place to switch profile
+        // and reach Household from.
+        if layout == .tv {
+            TVProfileSection()
+        }
+        // The freshest copy of the current profile, so a language picked
+        // a moment ago (or on another device) shows at once.
+        if let current = session.currentProfile {
+            let profile = store.profiles.first { $0.id == current.id } ?? current
+            if !profile.isGuest {
+                PlaybackSection(profile: profile)
+            }
+        }
+        // A Guest is a visitor: it doesn't get to decide what this device
+        // opens into (PRF-2, PRF-5).
+        if !session.isGuest {
+            DeviceSection()
+        }
+        SourcesSection()
+        CloudSection()
+        StorageSection()
+        AboutSection()
     }
 }
 
@@ -51,13 +61,13 @@ private struct TVProfileSection: View {
     @Environment(ProfileSession.self) private var session
 
     var body: some View {
-        Section {
+        SettingsSection(String(localized: "Profile", bundle: .module)) {
             if let profile = session.currentProfile {
                 Button {
                     session.signOut()
                 } label: {
                     HStack(spacing: 18) {
-                        AvatarTile(name: profile.name, palette: profile.avatarColor, symbol: profile.avatarSymbol, size: 44)
+                        AvatarTile(name: profile.name, palette: profile.avatarColor, symbol: profile.avatarSymbol, size: 64)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(profile.name)
                                 .font(.hearthText(15, weight: .semibold, relativeTo: .body))
@@ -71,16 +81,11 @@ private struct TVProfileSection: View {
             }
             if !session.isKids, !session.isGuest {
                 NavigationLink(value: HearthRoute.household) {
-                    Label {
-                        Text("Household", bundle: .module)
-                    } icon: {
-                        Image(systemName: "person.2").foregroundStyle(HearthColor.accent)
-                    }
+                    SettingsLabel(String(localized: "Household", bundle: .module), systemImage: "person.2")
+                        .settingsDisclosure()
                 }
                 .settingsRows()
             }
-        } header: {
-            SectionLabel(String(localized: "Profile", bundle: .module))
         }
     }
 }
@@ -95,6 +100,168 @@ extension View {
             .listRowBackground(HearthColor.surface)
             .hearthListRowSeparatorTint(HearthColor.hairline)
     }
+}
+
+/// A titled group of settings: a Form section; on the TV its own rows under
+/// the same label, each button a row the remote lands on.
+private struct SettingsSection<Content: View>: View {
+    let title: String
+    let footer: String?
+    let content: Content
+    @Environment(\.hearthLayout) private var layout
+
+    init(_ title: String, footer: String? = nil, @ViewBuilder content: () -> Content) {
+        self.title = title
+        self.footer = footer
+        self.content = content()
+    }
+
+    var body: some View {
+        if layout == .tv {
+            VStack(alignment: .leading, spacing: 14) {
+                SectionLabel(title)
+                content
+                    .buttonStyle(.hearthTVRow)
+                if let footer {
+                    SettingsFooter(footer)
+                        .frame(maxWidth: HearthTVMetrics.readableWidth, alignment: .leading)
+                }
+            }
+            .hearthFocusSection()
+        } else if let footer {
+            Section {
+                content
+            } header: {
+                SectionLabel(title)
+            } footer: {
+                SettingsFooter(footer)
+            }
+        } else {
+            Section {
+                content
+            } header: {
+                SectionLabel(title)
+            }
+        }
+    }
+}
+
+/// A choice from a list: the platform's picker; on the TV a row showing the
+/// current choice, which opens a menu over the page.
+private struct SettingsPicker<Value: Hashable, Options: View>: View {
+    @Binding var selection: Value
+    let title: String
+    let systemImage: String
+    /// The current choice in words, for the TV's row.
+    let value: String
+    @ViewBuilder let options: Options
+    @Environment(\.hearthLayout) private var layout
+
+    init(selection: Binding<Value>, title: String, systemImage: String, value: String, @ViewBuilder options: () -> Options) {
+        self._selection = selection
+        self.title = title
+        self.systemImage = systemImage
+        self.value = value
+        self.options = options()
+    }
+
+    var body: some View {
+        if layout == .tv {
+            Menu {
+                Picker(selection: $selection) { options } label: { Text(title) }
+                    .pickerStyle(.inline)
+            } label: {
+                HStack(spacing: 20) {
+                    SettingsLabel(title, systemImage: systemImage)
+                    Spacer(minLength: 20)
+                    Text(value).foregroundStyle(HearthColor.textSecondary)
+                    Image(systemName: "chevron.up.chevron.down")
+                        .font(.hearthSymbol(24))
+                        .foregroundStyle(HearthColor.glyphMuted)
+                }
+            }
+            .menuStyle(.button)
+            .accessibilityLabel(Text(title))
+            .accessibilityValue(Text(value))
+        } else {
+            Picker(selection: $selection) {
+                options
+            } label: {
+                SettingsLabel(title, systemImage: systemImage)
+            }
+        }
+    }
+}
+
+/// A fact with nothing to choose: "Version  1.0 (42)".
+private struct SettingsValueRow<Value: View, Title: View>: View {
+    @ViewBuilder let value: Value
+    @ViewBuilder let title: Title
+    @Environment(\.hearthLayout) private var layout
+
+    init(@ViewBuilder value: () -> Value, @ViewBuilder label: () -> Title) {
+        self.value = value()
+        self.title = label()
+    }
+
+    var body: some View {
+        if layout == .tv {
+            HStack(spacing: 20) {
+                title
+                Spacer(minLength: 20)
+                value
+            }
+            .settingsStaticRow()
+            .accessibilityElement(children: .combine)
+        } else {
+            LabeledContent { value } label: { title }
+        }
+    }
+}
+
+/// A row the remote passes over, on the same card as the ones it lands on.
+private struct SettingsStaticRow: ViewModifier {
+    @Environment(\.hearthLayout) private var layout
+
+    func body(content: Content) -> some View {
+        if layout == .tv {
+            content
+                .padding(.horizontal, 32)
+                .padding(.vertical, 20)
+                .frame(maxWidth: .infinity, minHeight: 92, alignment: .leading)
+                .background(
+                    RoundedRectangle(cornerRadius: HearthTVMetrics.cardRadius, style: .continuous)
+                        .fill(HearthColor.surface)
+                )
+        } else {
+            content
+        }
+    }
+}
+
+/// The chevron a Form draws on a link by itself; the TV's rows need it drawn.
+private struct SettingsDisclosure: ViewModifier {
+    @Environment(\.hearthLayout) private var layout
+
+    func body(content: Content) -> some View {
+        if layout == .tv {
+            HStack(spacing: 20) {
+                content
+                Spacer(minLength: 20)
+                Image(systemName: "chevron.right")
+                    .font(.hearthSymbol(24))
+                    .foregroundStyle(HearthColor.glyphMuted)
+                    .accessibilityHidden(true)
+            }
+        } else {
+            content
+        }
+    }
+}
+
+extension View {
+    fileprivate func settingsStaticRow() -> some View { modifier(SettingsStaticRow()) }
+    fileprivate func settingsDisclosure() -> some View { modifier(SettingsDisclosure()) }
 }
 
 /// A section footer in Hearth's footnote style.
@@ -129,6 +296,9 @@ private struct SettingsLabel: View {
         } icon: {
             Image(systemName: systemImage)
                 .foregroundStyle(HearthColor.accent)
+                // Titles line up whatever the symbol's width; a Form does
+                // this by itself.
+                .frame(width: HearthScale.isTV ? 48 : nil)
         }
     }
 }
@@ -147,32 +317,28 @@ private struct PlaybackSection: View {
     var body: some View {
         let canEdit = store.household.currentRole.canManage
         let options = LanguageOptions.options(including: [profile.audioLanguage, profile.subtitleLanguage])
-        Section {
-            Picker(selection: language(\.audioLanguage)) {
+        SettingsSection(String(localized: "Playback", bundle: .module), footer: canEdit
+            ? String(localized: "Picked automatically when a stream has them. Saved to \(profile.name)'s profile on every device; you can still switch tracks in the player.", bundle: .module)
+            : String(localized: "Only the household's owner and managers can change profile settings. You can still switch tracks in the player.", bundle: .module)) {
+            SettingsPicker(selection: language(\.audioLanguage), title: String(localized: "Audio language", bundle: .module), systemImage: "speaker.wave.2", value: languageName(profile.audioLanguage, in: options) ?? String(localized: "Automatic", bundle: .module)) {
                 Text("Automatic", bundle: .module, comment: "Audio language: the stream's own default").tag(String?.none)
                 ForEach(options) { option in
                     Text(option.name).tag(Optional(option.code))
                 }
-            } label: {
-                SettingsLabel(String(localized: "Audio language", bundle: .module), systemImage: "speaker.wave.2")
             }
-            Picker(selection: language(\.subtitleLanguage)) {
+            SettingsPicker(selection: language(\.subtitleLanguage), title: String(localized: "Subtitles", bundle: .module), systemImage: "captions.bubble", value: languageName(profile.subtitleLanguage, in: options) ?? String(localized: "Off", bundle: .module)) {
                 Text("Off", bundle: .module, comment: "Subtitles: none chosen automatically").tag(String?.none)
                 ForEach(options) { option in
                     Text(option.name).tag(Optional(option.code))
                 }
-            } label: {
-                SettingsLabel(String(localized: "Subtitles", bundle: .module), systemImage: "captions.bubble")
             }
-        } header: {
-            SectionLabel(String(localized: "Playback", bundle: .module))
-        } footer: {
-            SettingsFooter(canEdit
-                ? String(localized: "Picked automatically when a stream has them. Saved to \(profile.name)'s profile on every device; you can still switch tracks in the player.", bundle: .module)
-                : String(localized: "Only the household's owner and managers can change profile settings. You can still switch tracks in the player.", bundle: .module))
         }
         .disabled(!canEdit)
         .settingsRows()
+    }
+
+    private func languageName(_ code: String?, in options: [LanguageOption]) -> String? {
+        code.flatMap { code in options.first { $0.code == code.lowercased() }?.name }
     }
 
     private func language(_ keyPath: WritableKeyPath<ProfileRecord, String?>) -> Binding<String?> {
@@ -205,19 +371,13 @@ private struct DeviceSection: View {
     @State private var pinRejected = false
 
     var body: some View {
-        Section {
-            Picker(selection: alwaysOpen) {
+        SettingsSection(String(localized: "This device", bundle: .module), footer: String(localized: "Opens straight into this profile at launch, without asking who's watching. Only this device is affected; you can still switch profiles at any time.", bundle: .module)) {
+            SettingsPicker(selection: alwaysOpen, title: String(localized: "Always open", bundle: .module), systemImage: "person.crop.square", value: alwaysOpenName) {
                 Text("Ask who's watching", bundle: .module).tag(UUID?.none)
                 ForEach(AlwaysOpenRule.choices(store.profiles, current: session.alwaysOpenProfileID)) { profile in
                     Text(Self.choiceName(profile)).tag(Optional(profile.id))
                 }
-            } label: {
-                SettingsLabel(String(localized: "Always open", bundle: .module), systemImage: "person.crop.square")
             }
-        } header: {
-            SectionLabel(String(localized: "This device", bundle: .module))
-        } footer: {
-            SettingsFooter(String(localized: "Opens straight into this profile at launch, without asking who's watching. Only this device is affected; you can still switch profiles at any time.", bundle: .module))
         }
         .settingsRows()
         .alert(
@@ -268,6 +428,11 @@ private struct DeviceSection: View {
         )
     }
 
+    private var alwaysOpenName: String {
+        alwaysOpen.wrappedValue.flatMap { id in store.profiles.first { $0.id == id }?.name }
+            ?? String(localized: "Ask who's watching", bundle: .module)
+    }
+
     private func confirm(_ profile: ProfileRecord) {
         defer { pin = "" }
         if store.verifyPIN(pin, for: profile.id) {
@@ -302,12 +467,13 @@ private struct SourcesSection: View {
     @State private var refreshingAll = false
 
     var body: some View {
-        Section {
+        SettingsSection(String(localized: "Sources", bundle: .module), footer: String(localized: "Hearth refreshes catalogs every day and guides every six hours on its own. Everything downloads straight from your provider to this device.", bundle: .module)) {
             if catalog.sources.isEmpty {
                 Text("No sources yet. Add a portal, Xtream login or playlist in Household.", bundle: .module)
                     .font(.hearthBody)
                     .foregroundStyle(HearthColor.textSecondary)
                     .padding(.vertical, 4)
+                    .settingsStaticRow()
                 if session.canManageHousehold {
                     // Through the app rather than a link: the Mac opens
                     // Household in the main window, not in Settings'.
@@ -320,6 +486,7 @@ private struct SourcesSection: View {
             } else {
                 ForEach(catalog.sources) { source in
                     SourceStatusRow(source: source, state: catalog.refreshStates[source.id])
+                        .settingsStaticRow()
                 }
                 Button {
                     Task { await refreshAll() }
@@ -333,15 +500,11 @@ private struct SourcesSection: View {
                                 .accessibilityLabel(Text("Refreshing", bundle: .module))
                         }
                     }
-                    .frame(minHeight: HearthMetrics.minimumHitTarget)
+                    .frame(minHeight: HearthScale.isTV ? 0 : HearthMetrics.minimumHitTarget)
                     .contentShape(Rectangle())
                 }
                 .disabled(refreshingAll)
             }
-        } header: {
-            SectionLabel(String(localized: "Sources", bundle: .module))
-        } footer: {
-            SettingsFooter(String(localized: "Hearth refreshes catalogs every day and guides every six hours on its own. Everything downloads straight from your provider to this device.", bundle: .module))
         }
         .settingsRows()
     }
@@ -372,8 +535,8 @@ private struct SourceStatusRow: View {
 
     var body: some View {
         TimelineView(.everyMinute) { context in
-            HStack(alignment: .top, spacing: 12) {
-                CardTile(text: Self.code(for: source.kind), size: 38)
+            HStack(alignment: .top, spacing: HearthScale.length(12)) {
+                CardTile(text: Self.code(for: source.kind), size: HearthScale.length(38))
                 VStack(alignment: .leading, spacing: 3) {
                     Text(source.name)
                         .font(.hearthText(15, weight: .medium, relativeTo: .body))
@@ -401,7 +564,7 @@ private struct SourceStatusRow: View {
                     .foregroundStyle(HearthColor.textSecondary)
                 if let progress {
                     HearthProgressBar(value: progress, height: 3)
-                        .frame(maxWidth: 220)
+                        .frame(maxWidth: HearthScale.length(220))
                 }
             }
         case .failed(let message):
@@ -448,9 +611,11 @@ private struct CloudSection: View {
     }
 
     var body: some View {
-        Section {
+        SettingsSection(String(localized: "iCloud", bundle: .module), footer: isCloud
+            ? String(localized: "Profiles, favorites, progress and sources sync through iCloud on their own. This asks iCloud for changes now.", bundle: .module)
+            : String(localized: "iCloud is off in this build: the household lives on this device until the app quits.", bundle: .module)) {
             TimelineView(.everyMinute) { context in
-                LabeledContent {
+                SettingsValueRow {
                     Text(SyncStatusText.text(store.syncStatus, now: context.date))
                         .font(.hearthFootnote)
                         .foregroundStyle(SyncStatusText.isProblem(store.syncStatus) ? HearthColor.danger : HearthColor.textSecondary)
@@ -464,6 +629,7 @@ private struct CloudSection: View {
                     .font(.hearthFootnote)
                     .foregroundStyle(HearthColor.danger)
                     .fixedSize(horizontal: false, vertical: true)
+                    .settingsStaticRow()
             }
             Button {
                 Task {
@@ -481,16 +647,10 @@ private struct CloudSection: View {
                             .accessibilityLabel(Text("Refreshing", bundle: .module))
                     }
                 }
-                .frame(minHeight: HearthMetrics.minimumHitTarget)
+                .frame(minHeight: HearthScale.isTV ? 0 : HearthMetrics.minimumHitTarget)
                 .contentShape(Rectangle())
             }
             .disabled(refreshing || !isCloud || store.syncStatus == .noAccount)
-        } header: {
-            SectionLabel(String(localized: "iCloud", bundle: .module))
-        } footer: {
-            SettingsFooter(isCloud
-                ? String(localized: "Profiles, favorites, progress and sources sync through iCloud on their own. This asks iCloud for changes now.", bundle: .module)
-                : String(localized: "iCloud is off in this build: the household lives on this device until the app quits.", bundle: .module))
         }
         .settingsRows()
     }
@@ -503,8 +663,8 @@ private struct StorageSection: View {
     @State private var cleared = false
 
     var body: some View {
-        Section {
-            LabeledContent {
+        SettingsSection(String(localized: "Storage", bundle: .module), footer: String(localized: "Channel lists, the guide and posters are kept on this device and can always be rebuilt from your providers. Clearing them never touches your household in iCloud.", bundle: .module)) {
+            SettingsValueRow {
                 Text(CacheSizeText.text(bytes: cacheBytes))
                     .font(.hearthMono(13, relativeTo: .footnote))
                     .foregroundStyle(HearthColor.textSecondary)
@@ -527,13 +687,9 @@ private struct StorageSection: View {
                             .foregroundStyle(HearthColor.success)
                     }
                 }
-                .frame(minHeight: HearthMetrics.minimumHitTarget)
+                .frame(minHeight: HearthScale.isTV ? 0 : HearthMetrics.minimumHitTarget)
                 .contentShape(Rectangle())
             }
-        } header: {
-            SectionLabel(String(localized: "Storage", bundle: .module))
-        } footer: {
-            SettingsFooter(String(localized: "Channel lists, the guide and posters are kept on this device and can always be rebuilt from your providers. Clearing them never touches your household in iCloud.", bundle: .module))
         }
         .settingsRows()
         .onAppear(perform: measure)
@@ -548,14 +704,15 @@ private struct StorageSection: View {
 
 private struct AboutSection: View {
     var body: some View {
-        Section {
+        SettingsSection(String(localized: "About", bundle: .module)) {
             HStack(spacing: 12) {
                 HearthLogo()
                 Spacer(minLength: 8)
             }
             .padding(.vertical, 6)
+            .settingsStaticRow()
             .accessibilityHidden(true)
-            LabeledContent {
+            SettingsValueRow {
                 Text(verbatim: AppVersionText.current())
                     .font(.hearthMono(13, relativeTo: .footnote))
                     .foregroundStyle(HearthColor.textSecondary)
@@ -574,13 +731,13 @@ private struct AboutSection: View {
             }
             .fixedSize(horizontal: false, vertical: true)
             .padding(.vertical, 6)
+            .settingsStaticRow()
             NavigationLink {
                 AcknowledgementsView()
             } label: {
                 SettingsLabel(String(localized: "Acknowledgements", bundle: .module), systemImage: "doc.text")
+                    .settingsDisclosure()
             }
-        } header: {
-            SectionLabel(String(localized: "About", bundle: .module))
         }
         .settingsRows()
     }

@@ -304,16 +304,14 @@ struct LibraryLoadingView: View {
     var progress: Double?
 
     var body: some View {
-        VStack(spacing: 14) {
+        VStack(spacing: HearthScale.length(14)) {
             if let progress {
                 ProgressView(value: progress)
                     .progressViewStyle(.linear)
                     .tint(HearthColor.accent)
-                    .frame(maxWidth: 220)
+                    .frame(maxWidth: HearthScale.length(220))
             } else {
-                ProgressView()
-                    .controlSize(.large)
-                    .tint(HearthColor.accent)
+                HearthSpinner(size: .large)
             }
             Text(message)
                 .font(.hearthCallout)

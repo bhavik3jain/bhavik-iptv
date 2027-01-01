@@ -59,13 +59,10 @@ public struct SettingsView: View {
 /// A plain screen with a navigation title: push it from Settings (or show it
 /// anywhere inside a `NavigationStack`).
 public struct AcknowledgementsView: View {
-    @Environment(\.hearthLayout) private var layout
-
     public init() {}
 
     public var body: some View {
         AcknowledgementsScreen()
-            .hearthTVScaledText(layout == .tv)
     }
 }
 
@@ -79,7 +76,7 @@ private struct SettingsLockedView: View {
                 message: String(localized: "Kids profiles can't change settings. Switch to a grown-up's profile to open them.", bundle: .module)
             )
             .padding(.top, 60)
-            .frame(maxWidth: 480)
+            .frame(maxWidth: HearthScale.length(480))
             .frame(maxWidth: .infinity)
         }
         .hearthScreenBackground()

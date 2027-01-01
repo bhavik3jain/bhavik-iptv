@@ -50,7 +50,7 @@ struct TVLiveGuide: View {
     @State private var lastCell: TVGuideFocus?
 
     static let windowLength: TimeInterval = 3 * 3600
-    static let channelColumnWidth: CGFloat = 330
+    static let channelColumnWidth: CGFloat = 390
     static let rowHeight: CGFloat = 104
     static let edgeWidth: CGFloat = 14
 
@@ -299,7 +299,6 @@ struct TVLiveGuide: View {
                         .buttonStyle(.hearthTV(isProminent: true))
                 }
             }
-            .frame(maxWidth: 1200, alignment: .leading)
             .padding(.top, 40)
         }
     }
@@ -457,14 +456,15 @@ private struct TVGuideRow: View {
                         .foregroundStyle(HearthColor.textTertiary)
                 }
                 Text(channel.name)
-                    .font(.hearthText(24, weight: .semibold, relativeTo: .callout))
+                    .font(.hearthText(26, weight: .semibold, relativeTo: .callout))
+                    .minimumScaleFactor(0.9)
                     .foregroundStyle(HearthColor.textPrimary)
                     .lineLimit(1)
             }
             Spacer(minLength: 4)
             if isFavorite {
                 Image(systemName: "heart.fill")
-                    .font(.system(size: 20, weight: .semibold))
+                    .font(.hearthSymbol(24))
                     .foregroundStyle(HearthColor.accent)
                     .accessibilityLabel(Text("Favorite"))
             }
@@ -616,15 +616,20 @@ private struct TVProgrammeCellLabel: View {
             HStack(spacing: 8) {
                 if phase == .aired && isPlayable {
                     Image(systemName: "arrow.counterclockwise")
-                        .font(.system(size: 18, weight: .semibold))
+                        .font(.hearthSymbol(24))
                 }
                 Text(programme?.title ?? String(localized: "No guide information"))
-                    .font(.hearthText(23, weight: .semibold, relativeTo: .callout))
+                    .font(.hearthText(26, weight: .semibold, relativeTo: .callout))
             }
             if let programme, width > 150 {
-                Text(verbatim: HearthFormat.compactTimeRange(programme.start, programme.end))
-                    .font(.hearthMono(18, relativeTo: .caption))
-                    .opacity(0.75)
+                // A half-hour cell has no room for both times; its start says
+                // enough beside the next cell's.
+                ViewThatFits(in: .horizontal) {
+                    Text(verbatim: HearthFormat.compactTimeRange(programme.start, programme.end))
+                    Text(verbatim: HearthFormat.clock(programme.start))
+                }
+                .font(.hearthTVCaption)
+                .opacity(0.75)
             }
         }
         .lineLimit(1)
@@ -633,8 +638,8 @@ private struct TVProgrammeCellLabel: View {
     }
 }
 
-/// The cell's fill by phase (aired darker, on-air raised); amber with dark
-/// ink under focus, and a touch larger.
+/// The cell's fill by phase (aired darker, on-air raised); white with dark
+/// ink under focus, as every other button on the TV, and a touch larger.
 private struct TVProgrammeCellStyle: ButtonStyle {
     let phase: ProgrammePhase?
 
@@ -650,7 +655,7 @@ private struct TVProgrammeCellBody: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: HearthTVMetrics.cardRadius, style: .continuous)
         configuration.label
             .foregroundStyle(foreground)
             .background(shape.fill(fill))
@@ -663,12 +668,12 @@ private struct TVProgrammeCellBody: View {
     }
 
     private var foreground: Color {
-        if isFocused { return HearthColor.onAccent }
+        if isFocused { return HearthColor.background }
         return phase == .aired ? HearthColor.textSecondary : HearthColor.textPrimary
     }
 
     private var fill: Color {
-        if isFocused { return HearthColor.accent }
+        if isFocused { return HearthColor.textPrimary }
         switch phase {
         case .aired: return GuidePalette.airedFill
         case .onAir: return GuidePalette.onAirFill

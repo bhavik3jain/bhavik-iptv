@@ -108,11 +108,19 @@ struct WindowPresentations: ViewModifier {
                     .environment(\.play, playAction)
             }
             #endif
+            #if os(tvOS)
+            .fullScreenCover(item: limitPrompt) { prompt in
+                StreamLimitSheet(prompt: prompt) { decision in
+                    playback.resolveLimitPrompt(decision)
+                }
+            }
+            #else
             .sheet(item: limitPrompt) { prompt in
                 StreamLimitSheet(prompt: prompt) { decision in
                     playback.resolveLimitPrompt(decision)
                 }
             }
+            #endif
             .alert(
                 playback.notice?.title ?? "",
                 isPresented: noticeShowing,
@@ -325,11 +333,11 @@ struct LaunchScreen: View {
     @State private var showsWaitingNote = false
 
     var body: some View {
-        VStack(spacing: 18) {
-            HearthLogo()
+        VStack(spacing: HearthScale.length(18)) {
+            HearthLogo(size: .launch)
             if showsWaitingNote {
-                VStack(spacing: 10) {
-                    ProgressView().tint(HearthColor.textSecondary)
+                VStack(spacing: HearthScale.length(10)) {
+                    HearthSpinner(color: HearthColor.textSecondary)
                     Text("Looking for your household in iCloud…")
                         .font(.hearthFootnote)
                         .foregroundStyle(HearthColor.textSecondary)
@@ -364,7 +372,7 @@ struct StoreFailureView: View {
             actionTitle: String(localized: "Try again"),
             action: retry
         )
-        .frame(maxWidth: 520)
+        .frame(maxWidth: HearthScale.length(520))
         .padding(HearthMetrics.screenPadding)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .hearthScreenBackground()

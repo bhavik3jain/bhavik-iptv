@@ -49,7 +49,9 @@ struct ChannelDetailScreen: View {
 
     @ViewBuilder
     private func content(now: Date) -> some View {
-        if let channel {
+        if let channel, layout == .tv {
+            tvPage(channel, now: now)
+        } else if let channel {
             ScrollViewReader { reader in
                 ScrollView {
                     VStack(alignment: .leading, spacing: HearthMetrics.sectionSpacing) {
@@ -78,6 +80,31 @@ struct ChannelDetailScreen: View {
         } else {
             Color.clear
         }
+    }
+
+    // MARK: TV
+
+    /// The TV's own page: the phone's column, drawn as it was, sat 760 points
+    /// wide in the middle of the screen with each time broken over three
+    /// lines.
+    private func tvPage(_ channel: CatalogChannel, now: Date) -> some View {
+        TVChannelPage(
+            channel: channel,
+            sourceName: SourceLabel.name(for: channel, catalog: catalog),
+            current: programmes.first(where: { $0.isOn(at: now) }) ?? catalog.nowAndNext(for: channel, at: now).now,
+            programmes: programmes,
+            days: days,
+            selectedDay: days.first(where: isSelected),
+            isFavorite: keepsFavorites ? isFavorite(channel) : nil,
+            now: now,
+            onSelectDay: { selectedDayStart = $0.isToday ? nil : $0.start },
+            onToggleFavorite: {
+                if let profileID {
+                    store.toggleFavorite(profileID: profileID, itemKey: channel.key.rawValue, kind: .channel)
+                }
+            },
+            onPlay: { action, programme in perform(action, channel: channel, programme: programme, now: now) }
+        )
     }
 
     // MARK: Header

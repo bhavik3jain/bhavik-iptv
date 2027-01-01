@@ -84,17 +84,12 @@ private struct SearchScreen: View {
     /// The Apple TV: tvOS's search keyboard at the top (`.searchable`), the
     /// results as shelves under it. A query is remembered when submitted.
     private var tvBody: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: HearthTVMetrics.shelfSpacing) {
-                tvContent
-            }
-            .padding(.bottom, 60)
+        TVPage {
+            tvContent
         }
-        .scrollClipDisabled()
         .searchable(text: $query, prompt: Text("Channels, programmes, movies, shows", bundle: .module))
         .autocorrectionDisabled()
         .onSubmit(of: .search) { remember(query) }
-        .hearthScreenBackground()
         .task(id: SearchRequest(query: query, revision: catalog.revision)) {
             await runSearch()
         }
@@ -119,7 +114,7 @@ private struct SearchScreen: View {
                     .buttonStyle(.hearthTV)
                 }
             } else {
-                SearchTVNotice(
+                TVNoticeCard(
                     systemName: "magnifyingglass",
                     title: String(localized: "Search everything", bundle: .module),
                     message: catalog.searchesProviders
@@ -128,14 +123,14 @@ private struct SearchScreen: View {
                 )
             }
         } else if catalog.sources.isEmpty {
-            SearchTVNotice(
+            TVNoticeCard(
                 systemName: "antenna.radiowaves.left.and.right",
                 title: String(localized: "No sources yet", bundle: .module),
                 message: String(localized: "Add a portal, Xtream login or playlist from Hearth on your iPhone, iPad or Mac, then search here.", bundle: .module)
             )
         } else if let outcome {
             if outcome.groups.isEmpty {
-                SearchTVNotice(
+                TVNoticeCard(
                     systemName: "magnifyingglass",
                     title: String(localized: "No results for “\(trimmedQuery)”", bundle: .module),
                     message: String(localized: "Check the spelling, or try a shorter name or a channel number.", bundle: .module)
@@ -144,8 +139,7 @@ private struct SearchScreen: View {
                 SearchTVResults(groups: outcome.groups) { remember(query) }
             }
         } else {
-            ProgressView()
-                .tint(HearthColor.textSecondary)
+            HearthSpinner(color: HearthColor.textSecondary)
                 .frame(maxWidth: .infinity, minHeight: 300)
         }
     }

@@ -138,7 +138,6 @@ struct TVMultiViewChannelPicker: View {
                     title: isSearching ? String(localized: "No channels match") : String(localized: "No channels here"),
                     message: isSearching ? String(localized: "Check the spelling, or try the channel's number.") : String(localized: "Try another category.")
                 )
-                .frame(maxWidth: 1200, alignment: .leading)
             }
             Spacer(minLength: 0)
         } else {

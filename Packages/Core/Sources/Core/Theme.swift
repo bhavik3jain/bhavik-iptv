@@ -294,9 +294,11 @@ extension Font {
 
     /// The face of `family` nearest `weight`, by PostScript name, scaling with
     /// Dynamic Type. Falls back to the system font (same size and weight,
-    /// fixed) only if the bundled file is missing.
+    /// fixed) only if the bundled file is missing. On the TV a phone's size
+    /// becomes the TV's (`HearthScale.text`).
     public static func hearth(_ family: HearthFontFamily, size: CGFloat, weight: Font.Weight, relativeTo textStyle: Font.TextStyle) -> Font {
         let face = HearthFontFace.face(family, weight: weight)
+        let size = HearthScale.text(size)
         guard HearthFonts.isRegistered(face) else {
             return .system(size: size, weight: weight, design: family == .mono ? .monospaced : .default)
         }
@@ -314,15 +316,16 @@ extension Font {
         return .custom(face.postScriptName, fixedSize: size)
     }
 
-    // MARK: Named styles from the mockups
+    // MARK: Named styles from the mockups, at their phone sizes; the TV
+    // draws them at its own (`HearthTVType`, `HearthScale.text`).
 
     /// Sora SemiBold 30: "Who's watching?", "Household". Pair with
     /// `.tracking(HearthMetrics.titleTracking)`.
-    public static var hearthLargeTitle: Font { .hearthDisplay(30, weight: .semibold, relativeTo: .largeTitle) }
+    public static var hearthLargeTitle: Font { .hearthDisplay(HearthScale.value(30, tv: HearthTVType.largeTitle), weight: .semibold, relativeTo: .largeTitle) }
     /// Sora SemiBold 28: tab screen titles ("Live TV").
-    public static var hearthTitle: Font { .hearthDisplay(28, weight: .semibold, relativeTo: .title) }
+    public static var hearthTitle: Font { .hearthDisplay(HearthScale.value(28, tv: HearthTVType.title), weight: .semibold, relativeTo: .title) }
     /// Sora SemiBold 19: section titles ("Favorite channels").
-    public static var hearthSectionTitle: Font { .hearthDisplay(19, weight: .semibold, relativeTo: .title3) }
+    public static var hearthSectionTitle: Font { .hearthDisplay(HearthScale.value(19, tv: HearthTVType.sectionTitle), weight: .semibold, relativeTo: .title3) }
     /// Sora SemiBold 17: a sheet's or panel's title ("Evening Bulletin").
     public static var hearthHeadline: Font { .hearthDisplay(17, weight: .semibold, relativeTo: .headline) }
     /// Plex Sans 15: row titles and body text.
@@ -335,36 +338,37 @@ extension Font {
     public static var hearthCaption: Font { .hearthText(12, relativeTo: .caption) }
 }
 
-/// Spacing and radii shared by every screen.
+/// Spacing and radii shared by every screen; the TV's own on the TV, so its
+/// cards have one corner whichever screen draws them.
 public enum HearthMetrics {
     /// The side margin of a phone screen (24 in every mockup but Household).
-    public static let screenPadding: CGFloat = 24
+    public static let screenPadding: CGFloat = HearthScale.value(24, tv: HearthTVMetrics.gutter)
     /// A card on the background: the profile-gate household card, the guide's
     /// programme sheet, Household's first card.
-    public static let cardRadius: CGFloat = 20
+    public static let cardRadius: CGFloat = HearthScale.value(20, tv: HearthTVMetrics.cardRadius)
     /// Posters ("Up next in your shows").
-    public static let tileRadius: CGFloat = 14
+    public static let tileRadius: CGFloat = HearthScale.value(14, tv: HearthTVMetrics.cardRadius)
     public static let chipRadius: CGFloat = 999
     /// Apple's minimum touch target (quality bar: accessibility).
-    public static let minimumHitTarget: CGFloat = 44
+    public static let minimumHitTarget: CGFloat = HearthScale.value(44, tv: HearthTVMetrics.buttonHeight)
 
     // MARK: Added with the design system pass
 
     /// Grouped rows (Household's Profiles, Sources, Sync) and channel cards.
-    public static let groupedCardRadius: CGFloat = 18
+    public static let groupedCardRadius: CGFloat = HearthScale.value(18, tv: HearthTVMetrics.cardRadius)
     /// The Continue watching hero.
-    public static let heroRadius: CGFloat = 24
+    public static let heroRadius: CGFloat = HearthScale.value(24, tv: HearthTVMetrics.panelRadius)
     /// Episode stills and multi-view tiles.
-    public static let stillRadius: CGFloat = 12
+    public static let stillRadius: CGFloat = HearthScale.value(12, tv: HearthTVMetrics.cardRadius)
     /// A rounded control on a card: "Manage household", "Invite someone",
     /// the sheet's buttons.
-    public static let controlRadius: CGFloat = 12
+    public static let controlRadius: CGFloat = HearthScale.value(12, tv: HearthTVMetrics.cardRadius)
     /// The inner padding of a grouped card's rows.
-    public static let groupedRowInset: CGFloat = 16
+    public static let groupedRowInset: CGFloat = HearthScale.value(16, tv: 28)
     /// Between a screen's sections (Home: hero, channels, shows).
-    public static let sectionSpacing: CGFloat = 26
+    public static let sectionSpacing: CGFloat = HearthScale.value(26, tv: 48)
     /// Between items in a row of cards, and a section title and its content.
-    public static let itemSpacing: CGFloat = 12
+    public static let itemSpacing: CGFloat = HearthScale.value(12, tv: 24)
     /// Sora titles are set tight: -0.02 em at 30 pt.
     public static let titleTracking: CGFloat = -0.6
     /// Small-caps section labels are set loose: 0.06 em at 13 pt.
