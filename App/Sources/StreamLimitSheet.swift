@@ -9,22 +9,64 @@ struct StreamLimitSheet: View {
     let onDecision: (PlaybackCoordinator.LimitDecision) -> Void
 
     var body: some View {
+        #if os(tvOS)
+        tvBody
+        #else
+        sheetBody
+        #endif
+    }
+
+    #if os(tvOS)
+    /// The question and its answers on the left, who is watching on the
+    /// right. As the phone's one column at the TV's sizes, the buttons fall
+    /// below the screen: nothing has focus, so the remote can't scroll to them.
+    private var tvBody: some View {
+        HStack(alignment: .center, spacing: 96) {
+            VStack(alignment: .leading, spacing: 40) {
+                header
+                usageBar
+                actions
+            }
+            .frame(maxWidth: 800)
+            if !prompt.watchers.isEmpty {
+                GroupedCard(
+                    title: String(localized: "Watching now"),
+                    footer: prompt.outsideHousehold > 0 ? outsideText : nil
+                ) {
+                    ForEach(prompt.watchers.prefix(6)) { row($0) }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .hearthScreenBackground()
+    }
+    #endif
+
+    private var usageBar: some View {
+        StreamBar(
+            prompt.sourceName,
+            usage: StreamBarUsage(inUse: prompt.inUse, limit: prompt.limit),
+            caption: usageCaption
+        )
+    }
+
+    private func row(_ watcher: StreamLimitPrompt.Watcher) -> some View {
+        CardRow(watcher.title.isEmpty ? watcher.profileName : watcher.title,
+                subtitle: String(localized: "\(watcher.profileName) · \(watcher.deviceName)")) {
+            AvatarCircle(name: watcher.profileName, palette: watcher.palette, size: HearthScale.length(36))
+        }
+    }
+
+    private var sheetBody: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: HearthMetrics.sectionSpacing) {
                 header
-                StreamBar(
-                    prompt.sourceName,
-                    usage: StreamBarUsage(inUse: prompt.inUse, limit: prompt.limit),
-                    caption: usageCaption
-                )
+                usageBar
                 if !prompt.watchers.isEmpty {
                     GroupedCard(title: String(localized: "Watching now")) {
                         ForEach(prompt.watchers) { watcher in
-                            CardRow(watcher.title.isEmpty ? watcher.profileName : watcher.title,
-                                    subtitle: String(localized: "\(watcher.profileName) · \(watcher.deviceName)")) {
-                                AvatarCircle(name: watcher.profileName, palette: watcher.palette, size: 36)
-                            }
-                            .padding(.horizontal, HearthMetrics.groupedRowInset)
+                            row(watcher)
+                                .padding(.horizontal, HearthMetrics.groupedRowInset)
                         }
                     }
                 }
@@ -36,7 +78,7 @@ struct StreamLimitSheet: View {
                 actions
             }
             .padding(HearthMetrics.screenPadding)
-            .frame(maxWidth: 520)
+            .frame(maxWidth: HearthScale.length(520))
             .frame(maxWidth: .infinity)
         }
         .scrollBounceBehavior(.basedOnSize)
@@ -50,11 +92,11 @@ struct StreamLimitSheet: View {
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: HearthScale.length(10)) {
             Image(systemName: "person.2.wave.2")
-                .font(.system(size: 22, weight: .semibold))
+                .font(.system(size: HearthScale.length(22), weight: .semibold))
                 .foregroundStyle(HearthColor.accent)
-                .frame(width: 48, height: 48)
+                .frame(width: HearthScale.length(48), height: HearthScale.length(48))
                 .background(Circle().fill(HearthColor.surface))
                 .accessibilityHidden(true)
             Text("\(prompt.sourceName) is at its limit")
@@ -78,7 +120,7 @@ struct StreamLimitSheet: View {
     }
 
     private var actions: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: HearthScale.length(10)) {
             Button {
                 onDecision(.watchAnyway)
             } label: {

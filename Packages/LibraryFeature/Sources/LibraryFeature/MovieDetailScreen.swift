@@ -50,7 +50,7 @@ struct MovieDetailScreen: View {
     /// while part way, My List, Watched; the plot and credits under them.
     private func tvDetail(_ movie: CatalogMovie, state: MoviePlayState) -> some View {
         TVDetailLayout(title: movie.name, metaParts: MetaLine.movie(movie), artworkURL: movie.posterURL) {
-            HStack(spacing: 24) {
+            TVButtonFlow {
                 Button {
                     start(movie, at: state.startPosition)
                 } label: {

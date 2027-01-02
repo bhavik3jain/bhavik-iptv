@@ -34,6 +34,13 @@ import Testing
         #expect(options.initializeCloudKitSchema)
     }
 
+    /// A held launch screen can't be left up for good, nor by a typo.
+    @Test func theLaunchScreenIsHeldForSecondsWithinReason() {
+        #expect(LaunchOptions(arguments: ["-HoldLaunchScreen", "6"]).holdLaunchScreen == 6)
+        #expect(LaunchOptions(arguments: ["-HoldLaunchScreen", "900"]).holdLaunchScreen == 60)
+        #expect(LaunchOptions(arguments: ["-HoldLaunchScreen", "YES"]).holdLaunchScreen == 0)
+    }
+
     // MARK: Flags
 
     @Test(arguments: ["YES", "yes", "true", "TRUE", "1"])

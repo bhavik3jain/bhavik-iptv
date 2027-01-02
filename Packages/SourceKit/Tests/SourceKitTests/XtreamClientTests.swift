@@ -38,7 +38,8 @@ import Testing
         let (client, host) = panel()
         let account = try await client.signIn()
         #expect(account.status == .active)
-        #expect(account.expiresAt == utc(2027, 1, 1, 0))
+        // Far off: at 2027-01-01 this account expired and the test with it.
+        #expect(account.expiresAt == utc(2100, 1, 1, 0))
         #expect(account.maxConnections == 2)
         #expect(account.activeConnections == 1)
         #expect(!account.isTrial)

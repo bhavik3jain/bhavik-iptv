@@ -72,14 +72,9 @@ struct MyListScreen: View {
             if isTV {
                 // The TV: a shelf of movies and one of shows; the tab bar
                 // already says "My List".
-                ScrollView {
-                    VStack(alignment: .leading, spacing: HearthTVMetrics.shelfSpacing) {
-                        content
-                    }
-                    .padding(.bottom, 60)
+                TVPage {
+                    content
                 }
-                .scrollClipDisabled()
-                .hearthScreenBackground()
                 .toolbar(.hidden, for: .automatic)
             } else {
                 touchBody
@@ -198,7 +193,6 @@ struct MyListScreen: View {
     private func emptyState(systemName: String, title: String, message: String? = nil) -> some View {
         if isTV {
             TVNoticeCard(systemName: systemName, title: title, message: message ?? "")
-                .frame(maxWidth: 1200, alignment: .leading)
         } else {
             EmptyStateView(systemName: systemName, title: title, message: message)
                 .frame(maxWidth: 520)

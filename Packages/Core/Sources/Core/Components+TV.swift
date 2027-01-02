@@ -9,23 +9,38 @@ import SwiftUI
 
 // MARK: - Type and spacing
 
+/// The TV's text sizes, in points on its 1920 × 1080 screen. None is under
+/// `HearthScale.minimumTVText` (a test holds them to it).
+enum HearthTVType {
+    static let largeTitle: CGFloat = 60
+    static let title: CGFloat = 46
+    static let sectionTitle: CGFloat = 34
+    static let body: CGFloat = 29
+    static let callout: CGFloat = 26
+    static let caption: CGFloat = 24
+
+    static let all = [largeTitle, title, sectionTitle, body, callout, caption]
+}
+
 extension Font {
     /// A screen's title ("Who's watching?", a movie's name): Sora 60.
-    public static var hearthTVLargeTitle: Font { .hearthDisplay(60, weight: .semibold, relativeTo: .largeTitle) }
+    public static var hearthTVLargeTitle: Font { .hearthDisplay(HearthTVType.largeTitle, weight: .semibold, relativeTo: .largeTitle) }
     /// Sora 46.
-    public static var hearthTVTitle: Font { .hearthDisplay(46, weight: .semibold, relativeTo: .title) }
+    public static var hearthTVTitle: Font { .hearthDisplay(HearthTVType.title, weight: .semibold, relativeTo: .title) }
     /// A shelf's title ("Favorite channels"): Sora 34.
-    public static var hearthTVSectionTitle: Font { .hearthDisplay(34, weight: .semibold, relativeTo: .title3) }
+    public static var hearthTVSectionTitle: Font { .hearthDisplay(HearthTVType.sectionTitle, weight: .semibold, relativeTo: .title3) }
     /// IBM Plex Sans 29 semibold, tvOS's headline size.
-    public static var hearthTVHeadline: Font { .hearthText(29, weight: .semibold, relativeTo: .headline) }
+    public static var hearthTVHeadline: Font { .hearthText(HearthTVType.body, weight: .semibold, relativeTo: .headline) }
     /// IBM Plex Sans 29, tvOS's body size.
-    public static var hearthTVBody: Font { .hearthText(29, relativeTo: .body) }
-    /// IBM Plex Sans 25.
-    public static var hearthTVCallout: Font { .hearthText(25, relativeTo: .callout) }
-    /// IBM Plex Sans 22: captions under cards, badges.
-    public static var hearthTVCaption: Font { .hearthText(22, relativeTo: .caption) }
-    /// IBM Plex Mono 22: channel numbers and times.
-    public static var hearthTVMono: Font { .hearthMono(22, relativeTo: .caption) }
+    public static var hearthTVBody: Font { .hearthText(HearthTVType.body, relativeTo: .body) }
+    /// IBM Plex Sans 26: a card's title, a line under a page's title.
+    public static var hearthTVCallout: Font { .hearthText(HearthTVType.callout, relativeTo: .callout) }
+    /// IBM Plex Sans 24, the smallest text on the TV: captions, badges.
+    public static var hearthTVCaption: Font { .hearthText(HearthTVType.caption, relativeTo: .caption) }
+    /// IBM Plex Sans 24 semibold, set loose in capitals: "CONTINUE WATCHING".
+    public static var hearthTVEyebrow: Font { .hearthText(HearthTVType.caption, weight: .semibold, relativeTo: .caption) }
+    /// IBM Plex Mono 24: channel numbers and times.
+    public static var hearthTVMono: Font { .hearthMono(HearthTVType.caption, relativeTo: .caption) }
 }
 
 public enum HearthTVMetrics {
@@ -40,9 +55,88 @@ public enum HearthTVMetrics {
     public static let posterWidth: CGFloat = 248
     /// A 16:9 still or channel card: four across.
     public static let landscapeWidth: CGFloat = 400
-    public static let cardRadius: CGFloat = 16
+    /// Every card, tile, row and still.
+    public static let cardRadius: CGFloat = 18
+    /// The few large panels: Home's hero, another device's offer, the
+    /// profile gate's footer, the player's error.
+    public static let panelRadius: CGFloat = 32
+    /// The white ring round a focused card, row or picture.
+    public static let focusRing: CGFloat = 5
+    /// The widest a notice's or a paragraph's lines run.
+    public static let readableWidth: CGFloat = 1200
     /// The height of a text button or pill.
     public static let buttonHeight: CGFloat = 66
+}
+
+// MARK: - Focus
+
+extension View {
+    /// How focus looks on anything too large to turn white, as buttons do: a
+    /// white ring just inside its edge. Amber always means chosen (the
+    /// current category, the tile with the sound), never focused.
+    public func hearthTVFocusRing(_ isFocused: Bool, cornerRadius: CGFloat = HearthTVMetrics.cardRadius) -> some View {
+        overlay {
+            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                .strokeBorder(.white, lineWidth: HearthTVMetrics.focusRing)
+                .opacity(isFocused ? 1 : 0)
+                .allowsHitTesting(false)
+        }
+    }
+
+    /// Text or a card with nothing to select, on a page taller than the
+    /// screen. The TV only scrolls to what can take focus, so without this
+    /// whatever is below the last button can't be reached. Nothing elsewhere.
+    public func hearthTVReadable() -> some View {
+        modifier(TVReadable())
+    }
+}
+
+private struct TVReadable: ViewModifier {
+    @FocusState private var isFocused: Bool
+
+    func body(content: Content) -> some View {
+        if HearthScale.isTV {
+            content
+                // Clear of the words: a section's label and footnote reach
+                // its very edge.
+                .overlay {
+                    Color.clear
+                        .hearthTVFocusRing(isFocused, cornerRadius: HearthTVMetrics.cardRadius + 12)
+                        .padding(-14)
+                        .allowsHitTesting(false)
+                }
+                .focusable()
+                .focused($isFocused)
+                .animation(.easeOut(duration: 0.16), value: isFocused)
+        } else {
+            content
+        }
+    }
+}
+
+/// A page on the TV: it scrolls, its rows start at the left margin, and it
+/// covers the screen whatever it holds. A page as wide as its content let
+/// tvOS's grey show down both sides (a movie's page, then an empty My List).
+public struct TVPage<Content: View>: View {
+    let spacing: CGFloat
+    let content: Content
+
+    public init(spacing: CGFloat = HearthTVMetrics.shelfSpacing, @ViewBuilder content: () -> Content) {
+        self.spacing = spacing
+        self.content = content()
+    }
+
+    public var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: spacing) {
+                content
+            }
+            .padding(.bottom, 60)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .scrollClipDisabled()
+        .hearthScreenBackground()
+    }
 }
 
 // MARK: - Buttons
@@ -55,30 +149,35 @@ public enum HearthTVMetrics {
 public struct HearthTVButtonStyle: ButtonStyle {
     public var isProminent: Bool
     public var isSelected: Bool
+    /// Closer to its words, for the one place short of width: beside the
+    /// tab bar.
+    public var isCompact: Bool
 
-    public init(isProminent: Bool = false, isSelected: Bool = false) {
+    public init(isProminent: Bool = false, isSelected: Bool = false, isCompact: Bool = false) {
         self.isProminent = isProminent
         self.isSelected = isSelected
+        self.isCompact = isCompact
     }
 
     public func makeBody(configuration: Configuration) -> some View {
-        HearthTVButtonLabel(configuration: configuration, isProminent: isProminent, isSelected: isSelected)
+        HearthTVButtonLabel(configuration: configuration, isProminent: isProminent, isSelected: isSelected, isCompact: isCompact)
     }
 }
 
-private struct HearthTVButtonLabel: View {
+struct HearthTVButtonLabel: View {
     let configuration: ButtonStyleConfiguration
     let isProminent: Bool
     let isSelected: Bool
+    var isCompact = false
     @Environment(\.isFocused) private var isFocused
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         configuration.label
-            .font(.hearthText(27, weight: .semibold, relativeTo: .body))
+            .font(.hearthTVHeadline)
             .lineLimit(1)
-            .padding(.horizontal, 32)
+            .padding(.horizontal, isCompact ? 20 : 32)
             .frame(minHeight: HearthTVMetrics.buttonHeight)
             .foregroundStyle(foreground)
             .background(Capsule().fill(fill))
@@ -113,13 +212,13 @@ extension ButtonStyle where Self == HearthTVButtonStyle {
     public static var hearthTV: HearthTVButtonStyle { HearthTVButtonStyle() }
 
     /// The screen's main action, or the current choice in a row.
-    public static func hearthTV(isProminent: Bool = false, isSelected: Bool = false) -> HearthTVButtonStyle {
-        HearthTVButtonStyle(isProminent: isProminent, isSelected: isSelected)
+    public static func hearthTV(isProminent: Bool = false, isSelected: Bool = false, isCompact: Bool = false) -> HearthTVButtonStyle {
+        HearthTVButtonStyle(isProminent: isProminent, isSelected: isSelected, isCompact: isCompact)
     }
 }
 
 /// A row of a list on the TV (a setting, a source, a person): full width,
-/// the surface colour at rest, raised and outlined in amber when focused.
+/// the surface colour at rest, raised with the white ring when focused.
 public struct HearthTVRowButtonStyle: ButtonStyle {
     public init() {}
 
@@ -131,6 +230,7 @@ public struct HearthTVRowButtonStyle: ButtonStyle {
 private struct HearthTVRowLabel: View {
     let configuration: ButtonStyleConfiguration
     @Environment(\.isFocused) private var isFocused
+    @Environment(\.isEnabled) private var isEnabled
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -144,10 +244,8 @@ private struct HearthTVRowLabel: View {
                 RoundedRectangle(cornerRadius: HearthTVMetrics.cardRadius, style: .continuous)
                     .fill(isFocused ? HearthColor.surfaceRaised : HearthColor.surface)
             )
-            .overlay(
-                RoundedRectangle(cornerRadius: HearthTVMetrics.cardRadius, style: .continuous)
-                    .strokeBorder(HearthColor.accent, lineWidth: isFocused ? 4 : 0)
-            )
+            .hearthTVFocusRing(isFocused)
+            .opacity(isEnabled ? 1 : 0.45)
             .scaleEffect(isFocused && !reduceMotion ? 1.02 : 1)
             .shadow(color: .black.opacity(isFocused ? 0.4 : 0), radius: 16, y: 8)
             .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: isFocused)
@@ -157,6 +255,47 @@ private struct HearthTVRowLabel: View {
 extension ButtonStyle where Self == HearthTVRowButtonStyle {
     /// `.buttonStyle(.hearthTVRow)`: a list row for the TV.
     public static var hearthTVRow: HearthTVRowButtonStyle { HearthTVRowButtonStyle() }
+}
+
+/// A page's buttons side by side, going on to another line when they run out
+/// of width: a movie part way through has four, and in one row each was cut
+/// short ("From the…", "Mark as w…").
+public struct TVButtonFlow: Layout {
+    public var spacing: CGFloat
+
+    public init(spacing: CGFloat = 24) {
+        self.spacing = spacing
+    }
+
+    public func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+        let frames = Self.frames(for: sizes, width: proposal.width ?? .infinity, spacing: spacing)
+        return CGSize(width: frames.map(\.maxX).max() ?? 0, height: frames.map(\.maxY).max() ?? 0)
+    }
+
+    public func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+        for (view, frame) in zip(subviews, Self.frames(for: sizes, width: bounds.width, spacing: spacing)) {
+            view.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY), proposal: ProposedViewSize(frame.size))
+        }
+    }
+
+    /// Each view at its own size, left to right, wrapping at `width`.
+    static func frames(for sizes: [CGSize], width: CGFloat, spacing: CGFloat) -> [CGRect] {
+        var frames: [CGRect] = []
+        var x: CGFloat = 0, y: CGFloat = 0, lineHeight: CGFloat = 0
+        for size in sizes {
+            if x > 0, x + size.width > width + 0.5 {
+                x = 0
+                y += lineHeight + spacing
+                lineHeight = 0
+            }
+            frames.append(CGRect(origin: CGPoint(x: x, y: y), size: size))
+            x += size.width + spacing
+            lineHeight = max(lineHeight, size.height)
+        }
+        return frames
+    }
 }
 
 // MARK: - Shelves and cards
@@ -256,7 +395,7 @@ public struct TVCard<Artwork: View>: View {
                 VStack(alignment: .leading, spacing: 4) {
                     if let title {
                         Text(title)
-                            .font(.hearthText(25, weight: .medium, relativeTo: .callout))
+                            .font(.hearthTVCallout)
                             .foregroundStyle(isFocused ? HearthColor.textPrimary : HearthColor.textSecondary)
                             .lineLimit(1)
                     }
@@ -294,6 +433,8 @@ public struct TVCard<Artwork: View>: View {
         artwork
             .frame(width: width)
             .clipShape(RoundedRectangle(cornerRadius: HearthTVMetrics.cardRadius, style: .continuous))
+            // The system's lift alone hardly shows on a dark card.
+            .hearthTVFocusRing(isFocused)
     }
 
     private var accessibilityText: String {
@@ -344,10 +485,10 @@ public struct TVPosterArtwork: View {
             .overlay(alignment: .topLeading) {
                 if let badge {
                     Text(badge)
-                        .font(.hearthText(20, weight: .semibold, relativeTo: .caption))
+                        .font(.hearthTVEyebrow)
                         .lineLimit(1)
-                        .padding(.horizontal, 12)
-                        .frame(minHeight: 34)
+                        .padding(.horizontal, 14)
+                        .frame(minHeight: 40)
                         .background(Capsule().fill(HearthColor.badgeScrim))
                         .foregroundStyle(.white)
                         .padding(16)
@@ -393,28 +534,23 @@ public struct TVChannelArtwork: View {
                             .foregroundStyle(HearthColor.textTertiary)
                     }
                     Text(name)
-                        .font(.hearthText(26, weight: .semibold, relativeTo: .headline))
+                        .font(.hearthTVHeadline)
+                        .minimumScaleFactor(0.85)
                         .foregroundStyle(HearthColor.textPrimary)
                         .lineLimit(1)
                 }
             }
             Spacer(minLength: 12)
             if let programmeTitle {
-                HStack(spacing: 10) {
-                    Circle().fill(HearthColor.accent).frame(width: 10, height: 10)
-                    Text("LIVE", bundle: .module)
-                        .font(.hearthText(18, weight: .bold, relativeTo: .caption2))
-                        .tracking(1)
-                        .foregroundStyle(HearthColor.accent)
-                }
+                LiveBadge()
                 Text(programmeTitle)
-                    .font(.hearthText(24, relativeTo: .callout))
+                    .font(.hearthTVCallout)
                     .foregroundStyle(HearthColor.textPrimary)
                     .lineLimit(1)
                     .padding(.top, 6)
             } else {
                 Text("No guide", bundle: .module)
-                    .font(.hearthText(22, relativeTo: .callout))
+                    .font(.hearthTVCallout)
                     .foregroundStyle(HearthColor.textTertiary)
             }
             if let timing {
@@ -423,7 +559,7 @@ public struct TVChannelArtwork: View {
             }
         }
         .padding(24)
-        .frame(maxWidth: .infinity, minHeight: 225, alignment: .topLeading)
+        .frame(maxWidth: .infinity, minHeight: 240, alignment: .topLeading)
         .background(HearthColor.surface)
         .accessibilityHidden(true)
     }
@@ -484,9 +620,9 @@ public struct TVNoticeCard: View {
     public var body: some View {
         HStack(alignment: .top, spacing: 28) {
             Image(systemName: systemName)
-                .font(.system(size: 34, weight: .semibold))
+                .font(.hearthSymbol(38))
                 .foregroundStyle(HearthColor.accent)
-                .frame(width: 76, height: 76)
+                .frame(width: 84, height: 84)
                 .background(Circle().fill(HearthColor.surfaceRaised))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 8) {
@@ -506,19 +642,20 @@ public struct TVNoticeCard: View {
                 .fill(HearthColor.surface)
         )
         .accessibilityElement(children: .combine)
+        // One width, from the left margin, on every page.
+        .frame(maxWidth: HearthTVMetrics.readableWidth, alignment: .leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
-// MARK: - Reused screens
+// MARK: - Before HearthScale
 
 extension View {
-    /// For a phone screen the TV shows as it is (Settings, Household): its
-    /// fonts are sized `relativeTo:` text styles, so a larger Dynamic Type
-    /// size scales them up to be read across the room. The TV has no Dynamic
-    /// Type setting of its own; this sets one for the screen.
+    /// Nothing any more. It enlarged a phone screen's text through Dynamic
+    /// Type and left everything beside it (icons, tiles, rows) at phone size;
+    /// `HearthScale` sizes both.
+    @available(*, deprecated, message: "The type tokens carry the TV's sizes themselves (HearthScale)")
     public func hearthTVScaledText(_ enabled: Bool) -> some View {
-        transformEnvironment(\.dynamicTypeSize) { size in
-            if enabled { size = .accessibility2 }
-        }
+        self
     }
 }

@@ -74,28 +74,29 @@ public struct HouseholdView: View {
     /// Mac — forms of logins and names are no job for a remote, and whatever
     /// changes there arrives here through iCloud.
     private var tvContent: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 40) {
-                TVPageHeader(String(localized: "Household"), subtitle: store.household.name)
-                TVNoticeCard(
-                    systemName: "ipad.and.iphone",
-                    title: String(localized: "Manage the household from your iPhone, iPad or Mac"),
-                    message: String(localized: "Add a portal, Xtream login or playlist, invite people and edit profiles in Hearth on another device signed in to the same iCloud household. Changes appear on this Apple TV on their own.")
-                )
-                HStack(alignment: .top, spacing: 48) {
-                    VStack(spacing: 28) {
-                        HouseholdCard()
-                        StreamsRightNowSection()
-                        SyncSection()
-                    }
-                    VStack(spacing: 28) {
-                        ProfilesSection()
-                        SourcesSection()
-                    }
+        TVPage(spacing: 40) {
+            TVPageHeader(String(localized: "Household"), subtitle: store.household.name)
+            TVNoticeCard(
+                systemName: "ipad.and.iphone",
+                title: String(localized: "Manage the household from your iPhone, iPad or Mac"),
+                message: String(localized: "Add a portal, Xtream login or playlist, invite people and edit profiles in Hearth on another device signed in to the same iCloud household. Changes appear on this Apple TV on their own.")
+            )
+            HStack(alignment: .top, spacing: 48) {
+                // Nothing here can be selected but Refresh all, so each
+                // section takes focus itself: the page is taller than
+                // the screen and its foot couldn't be reached.
+                VStack(spacing: 40) {
+                    HouseholdCard().hearthTVReadable()
+                    StreamsRightNowSection()
+                    SyncSection().hearthTVReadable()
                 }
-                .hearthTVScaledText(true)
+                .hearthFocusSection()
+                VStack(spacing: 40) {
+                    ProfilesSection().hearthTVReadable()
+                    SourcesSection()
+                }
+                .hearthFocusSection()
             }
-            .padding(.bottom, 60)
         }
         .toolbar(.hidden, for: .automatic)
     }

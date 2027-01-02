@@ -86,7 +86,8 @@ public struct ChannelLogo: View {
 }
 
 /// A capsule filter chip: category pickers, "Favorites / All channels / News".
-/// Drawn 36 pt tall as in the guide mockup, with the touch area padded to 44.
+/// Drawn 36 pt tall as in the guide mockup, with the touch area padded to 44;
+/// on the TV it is the TV's own pill.
 public struct PillChip: View {
     public var title: String
     public var isSelected: Bool
@@ -99,6 +100,16 @@ public struct PillChip: View {
     }
 
     public var body: some View {
+        if HearthScale.isTV {
+            Button(title, action: action)
+                .buttonStyle(.hearthTV(isSelected: isSelected))
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
+        } else {
+            touchChip
+        }
+    }
+
+    private var touchChip: some View {
         Button(action: action) {
             Text(title)
                 .font(.hearthText(14, weight: isSelected ? .semibold : .medium, relativeTo: .callout))
@@ -219,8 +230,8 @@ public struct LiveBadge: View {
     public init() {}
 
     public var body: some View {
-        HStack(spacing: 6) {
-            Circle().fill(HearthColor.accent).frame(width: 6, height: 6)
+        HStack(spacing: HearthScale.length(6)) {
+            Circle().fill(HearthColor.accent).frame(width: HearthScale.length(6), height: HearthScale.length(6))
             Text("LIVE", bundle: .module)
                 .font(.hearthText(10, weight: .semibold, relativeTo: .caption2))
                 .tracking(0.8)
@@ -337,8 +348,8 @@ public struct PosterTile: View {
                     Text(badge)
                         .font(.hearthText(10, weight: .semibold, relativeTo: .caption2))
                         .lineLimit(1)
-                        .padding(.horizontal, 7)
-                        .frame(minHeight: 20)
+                        .padding(.horizontal, HearthScale.length(7))
+                        .frame(minHeight: HearthScale.length(20))
                         .background(Capsule().fill(HearthColor.badgeScrim))
                         .foregroundStyle(.white)
                         .padding(10)
@@ -372,11 +383,11 @@ public struct EmptyStateView: View {
     }
 
     public var body: some View {
-        VStack(spacing: 14) {
+        VStack(spacing: HearthScale.length(14)) {
             Image(systemName: systemName)
-                .font(.system(size: 26, weight: .medium))
+                .font(.system(size: HearthScale.length(26), weight: .medium))
                 .foregroundStyle(HearthColor.textSecondary)
-                .frame(width: 64, height: 64)
+                .frame(width: HearthScale.length(64), height: HearthScale.length(64))
                 .background(Circle().fill(HearthColor.surface))
                 .accessibilityHidden(true)
             Text(title)
@@ -468,10 +479,19 @@ private struct HearthButtonBody: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
+        if HearthScale.isTV {
+            // One button on the TV, whichever screen it came from.
+            HearthTVButtonLabel(configuration: configuration, isProminent: focusedFill == nil, isSelected: false)
+        } else {
+            touchBody
+        }
+    }
+
+    private var touchBody: some View {
         let outline = shape == .capsule
             ? AnyShape(Capsule())
             : AnyShape(RoundedRectangle(cornerRadius: size.cornerRadius, style: .continuous))
-        configuration.label
+        return configuration.label
             .font(.hearthText(size.fontSize, weight: weight, relativeTo: .body))
             .lineLimit(2)
             .multilineTextAlignment(.center)

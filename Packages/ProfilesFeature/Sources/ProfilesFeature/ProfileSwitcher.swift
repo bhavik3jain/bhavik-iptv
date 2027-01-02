@@ -71,7 +71,7 @@ struct ProfileSwitcher: View {
                 .foregroundStyle(HearthColor.textPrimary)
                 .lineLimit(1)
             Image(systemName: "chevron.down")
-                .font(.system(size: isTV ? 20 : 13, weight: .semibold))
+                .font(.hearthSymbol(13))
                 .foregroundStyle(HearthColor.textSecondary)
         }
         .padding(.horizontal, isTV ? 12 : 0)

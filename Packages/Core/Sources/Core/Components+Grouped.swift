@@ -47,7 +47,7 @@ public struct SectionLabel: View {
         Text(text)
             .textCase(.uppercase)
             .font(.hearthText(style.size, weight: .semibold, relativeTo: style.size >= 13 ? .footnote : .caption))
-            .tracking(style.size * style.tracking)
+            .tracking(HearthScale.text(style.size) * style.tracking)
             .foregroundStyle(style.color)
             .accessibilityAddTraits(style.isHeader ? .isHeader : [])
     }
@@ -77,7 +77,7 @@ public struct GroupedCard<Content: View>: View {
     }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: HearthScale.length(10)) {
             if let title {
                 SectionLabel(title).padding(.horizontal, 4)
             }
@@ -150,7 +150,7 @@ public struct CardRow<Leading: View, Trailing: View>: View {
     }
 
     public var body: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: HearthScale.length(12)) {
             leading
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
@@ -172,13 +172,13 @@ public struct CardRow<Leading: View, Trailing: View>: View {
             trailing
             if showsChevron {
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.hearthSymbol(13))
                     .foregroundStyle(HearthColor.glyphMuted)
                     .accessibilityHidden(true)
             }
         }
-        .padding(.vertical, 8)
-        .frame(minHeight: minHeight ?? (subtitle == nil ? 48 : 64))
+        .padding(.vertical, HearthScale.length(8))
+        .frame(minHeight: HearthScale.length(minHeight ?? (subtitle == nil ? 48 : 64)))
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }
@@ -211,13 +211,13 @@ public struct CardTile: View {
     private let size: CGFloat
 
     /// A short code in amber mono, 38 pt by default.
-    public init(text: String, size: CGFloat = 38) {
+    public init(text: String, size: CGFloat = HearthScale.length(38)) {
         self.glyph = .text(text)
         self.size = size
     }
 
     /// An SF Symbol in amber, 44 pt by default.
-    public init(systemName: String, size: CGFloat = 44) {
+    public init(systemName: String, size: CGFloat = HearthScale.length(44)) {
         self.glyph = .symbol(systemName)
         self.size = size
     }
@@ -272,7 +272,7 @@ public struct CardToggleRow: View {
             .padding(.vertical, 8)
         }
         .toggleStyle(.amber)
-        .frame(minHeight: 56)
+        .frame(minHeight: HearthScale.length(56))
     }
 }
 
@@ -293,8 +293,8 @@ public struct CardActionRow: View {
         Button(action: action) {
             HStack(spacing: 12) {
                 Image(systemName: systemImage)
-                    .font(.system(size: 17, weight: .semibold))
-                    .frame(width: 22)
+                    .font(.hearthSymbol(17))
+                    .frame(width: HearthScale.length(22))
                     .accessibilityHidden(true)
                 Text(title)
                     .font(.hearthText(15, weight: .medium, relativeTo: .body))
@@ -303,7 +303,7 @@ public struct CardActionRow: View {
             }
             .foregroundStyle(HearthColor.accent)
             .padding(.vertical, 8)
-            .frame(minHeight: 56)
+            .frame(minHeight: HearthScale.length(56))
             .contentShape(Rectangle())
         }
         .buttonStyle(.hearthTile)
@@ -339,7 +339,7 @@ public struct StreamBar: View {
     private var fill: Color { usage.isOverLimit ? HearthColor.danger : HearthColor.accent }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: HearthScale.length(8)) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(name)
                     .font(.hearthText(regular ? 15 : 12, relativeTo: regular ? .body : .caption))
@@ -363,7 +363,7 @@ public struct StreamBar: View {
     }
 
     @ViewBuilder private var bar: some View {
-        let height: CGFloat = regular ? 6 : 5
+        let height = HearthScale.length(regular ? 6 : 5)
         if let segments = usage.segments {
             HStack(spacing: regular ? 4 : 3) {
                 ForEach(Array(segments.enumerated()), id: \.offset) { _, taken in
@@ -391,7 +391,7 @@ public struct AvatarCircle: View {
     public var palette: AvatarPalette
     public var size: CGFloat
 
-    public init(name: String, palette: AvatarPalette, size: CGFloat = 32) {
+    public init(name: String, palette: AvatarPalette, size: CGFloat = HearthScale.length(32)) {
         self.name = name
         self.palette = palette
         self.size = size
@@ -437,7 +437,7 @@ public struct AvatarStack: View {
     /// - Parameters:
     ///   - maxVisible: Faces drawn before the rest become "+N".
     ///   - ringColor: The colour the stack sits on (the card's surface).
-    public init(_ members: [Member], maxVisible: Int = 2, size: CGFloat = 30, ringColor: Color = HearthColor.surface) {
+    public init(_ members: [Member], maxVisible: Int = 2, size: CGFloat = HearthScale.length(30), ringColor: Color = HearthColor.surface) {
         self.members = members
         self.maxVisible = maxVisible
         self.size = size

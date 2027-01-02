@@ -405,6 +405,7 @@ public struct HearthDisclosureGroup<Label: View, Content: View>: View {
                     .accessibilityHidden(true)
             }
         }
+        .buttonStyle(.hearthTVRow)
         if isExpanded {
             content
         }

@@ -40,7 +40,7 @@ struct HouseholdCard: View {
                 leaveButton
             }
         }
-        .padding(18)
+        .padding(HearthScale.length(18))
         .background(
             RoundedRectangle(cornerRadius: HearthMetrics.cardRadius, style: .continuous)
                 .fill(HearthColor.surface)
@@ -102,7 +102,7 @@ struct HouseholdCard: View {
     // MARK: Header
 
     private var header: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: HearthScale.length(12)) {
             CardTile(systemName: "house")
             VStack(alignment: .leading, spacing: 1) {
                 Text(household.name)
@@ -163,7 +163,7 @@ struct HouseholdCard: View {
     }
 
     private func memberRow(_ member: MemberRecord) -> some View {
-        HStack(spacing: 12) {
+        HStack(spacing: HearthScale.length(12)) {
             AvatarCircle(name: member.displayName, palette: MemberText.palette(for: member))
                 .accessibilityHidden(true)
             Group {
@@ -184,7 +184,7 @@ struct HouseholdCard: View {
                     .foregroundStyle(HearthColor.textSecondary)
             }
         }
-        .frame(minHeight: 48)
+        .frame(minHeight: HearthScale.length(48))
         .accessibilityElement(children: .combine)
     }
 

@@ -222,7 +222,7 @@ private struct TVContinueOfferCardView: View {
                 } icon: {
                     Image(systemName: "dot.radiowaves.left.and.right")
                 }
-                .font(.hearthText(22, weight: .semibold, relativeTo: .caption))
+                .font(.hearthTVEyebrow)
                 .textCase(.uppercase)
                 .tracking(2)
                 .foregroundStyle(HearthColor.accent)
@@ -256,7 +256,7 @@ private struct TVContinueOfferCardView: View {
         }
         .padding(32)
         .background(
-            RoundedRectangle(cornerRadius: 32, style: .continuous)
+            RoundedRectangle(cornerRadius: HearthTVMetrics.panelRadius, style: .continuous)
                 .fill(HearthColor.surface)
         )
         // One target: down from the profile menu at the far right still lands
@@ -291,7 +291,7 @@ private struct TVMultiViewFaces: View {
                 VStack(spacing: 10) {
                     ChannelLogo(name: face.name, url: face.logoURL, size: faces.count > 2 ? 52 : 72)
                     Text(face.name)
-                        .font(.hearthText(20, weight: .medium, relativeTo: .caption))
+                        .font(.hearthTVCaption)
                         .foregroundStyle(HearthColor.textSecondary)
                         .lineLimit(1)
                 }

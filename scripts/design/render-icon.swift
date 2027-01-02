@@ -216,10 +216,12 @@ func writeJSON(_ object: Any, _ path: String, in directory: URL) throws {
 
 let xcodeInfo: [String: Any] = ["author": "xcode", "version": 1]
 
-/// The TV mark's placement on a 5:3 icon: the TV about 37% of the width,
-/// well inside the area tvOS keeps when it scales and tilts the layers.
+/// The TV mark's placement on a 5:3 icon: the TV about 46% of the width
+/// and two thirds of the height, as large as the area tvOS keeps when it
+/// scales and tilts the layers allows. At 37% it looked lost beside other
+/// apps on the Home Screen.
 func tvIconPlacement(width: CGFloat, height: CGFloat) -> MarkPlacement {
-    MarkPlacement(center: CGPoint(x: width / 2, y: height / 2 + height * 0.01), unit: width * 0.37 / 23)
+    MarkPlacement(center: CGPoint(x: width / 2, y: height / 2 + height * 0.01), unit: width * 0.46 / 23)
 }
 
 /// One layered App Icon image stack: Back (opaque background), Middle (the

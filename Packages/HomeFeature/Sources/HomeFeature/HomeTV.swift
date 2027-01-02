@@ -33,15 +33,10 @@ struct HomeTVContent<ProfileSwitcher: View>: View {
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: HearthTVMetrics.shelfSpacing) {
-                header
-                content
-            }
-            .padding(.bottom, 60)
+        TVPage {
+            header
+            content
         }
-        .scrollClipDisabled()
-        .hearthScreenBackground()
         // Down from the tab bar lands on the first thing to watch: carrying
         // on what another device plays, Resume, or the first favorite
         // channel, wherever along the bar it starts.
@@ -213,7 +208,7 @@ private struct TVContinueHero: View {
             )
             VStack(alignment: .leading, spacing: 18) {
                 Text("CONTINUE WATCHING", bundle: .module)
-                    .font(.hearthText(22, weight: .semibold, relativeTo: .caption))
+                    .font(.hearthTVEyebrow)
                     .tracking(2)
                     .foregroundStyle(HearthColor.accent)
                 Text(item.title)
@@ -260,7 +255,7 @@ private struct TVContinueHero: View {
             .frame(maxWidth: 1100, alignment: .leading)
         }
         .frame(maxWidth: .infinity, minHeight: 500, maxHeight: 500)
-        .clipShape(RoundedRectangle(cornerRadius: 32, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: HearthTVMetrics.panelRadius, style: .continuous))
         // The whole card is one target: moving down from the profile menu at
         // the far right still lands on Resume.
         .hearthFocusSection()
@@ -467,7 +462,7 @@ private struct TVFirstRefresh: View {
                         .progressViewStyle(.linear)
                         .frame(width: 600)
                 } else {
-                    ProgressView()
+                    HearthSpinner()
                 }
             }
             .tint(HearthColor.accent)

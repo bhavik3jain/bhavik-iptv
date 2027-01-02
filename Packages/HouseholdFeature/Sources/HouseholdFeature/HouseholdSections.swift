@@ -58,7 +58,7 @@ struct ProfilesSection: View {
             subtitle: ProfileSummaryText.subtitle(for: profile, sourceCount: store.sources.count),
             showsChevron: opens
         ) {
-            AvatarTile(name: profile.name, palette: profile.avatarColor, symbol: profile.avatarSymbol, size: 38, isLocked: profile.hasPIN)
+            AvatarTile(name: profile.name, palette: profile.avatarColor, symbol: profile.avatarSymbol, size: HearthScale.length(38), isLocked: profile.hasPIN)
         }
     }
 }
@@ -131,21 +131,30 @@ struct SourcesSection: View {
             SectionLabel(String(localized: "Sources"))
             Spacer(minLength: 8)
             if !store.sources.isEmpty {
-                Button {
-                    refreshAll()
-                } label: {
-                    Label(String(localized: "Refresh all"), systemImage: "arrow.clockwise")
-                        .labelStyle(.titleAndIcon)
-                        .font(.hearthText(13, weight: .medium, relativeTo: .footnote))
-                        .foregroundStyle(HearthColor.accent)
-                        .frame(minHeight: HearthMetrics.minimumHitTarget)
-                        .contentShape(Rectangle())
+                if layout == .tv {
+                    Button(action: refreshAll) { refreshLabel }
+                        .buttonStyle(.hearthTV)
+                } else {
+                    Button {
+                        refreshAll()
+                    } label: {
+                        refreshLabel
+                            .labelStyle(.titleAndIcon)
+                            .font(.hearthText(13, weight: .medium, relativeTo: .footnote))
+                            .foregroundStyle(HearthColor.accent)
+                            .frame(minHeight: HearthMetrics.minimumHitTarget)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.hearthTile)
+                    .accessibilityHint(Text("Downloads every source's channels, movies and guide again on this device"))
                 }
-                .buttonStyle(.hearthTile)
-                .accessibilityHint(Text("Downloads every source's channels, movies and guide again on this device"))
             }
         }
         .padding(.horizontal, 4)
+    }
+
+    private var refreshLabel: some View {
+        Label(String(localized: "Refresh all"), systemImage: "arrow.clockwise")
     }
 
     @ViewBuilder

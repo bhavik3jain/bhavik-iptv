@@ -114,15 +114,3 @@ struct SearchTVResults: View {
         }
     }
 }
-
-/// A notice on the TV's search page (nothing typed, no results).
-struct SearchTVNotice: View {
-    let systemName: String
-    let title: String
-    let message: String
-
-    var body: some View {
-        TVNoticeCard(systemName: systemName, title: title, message: message)
-            .frame(maxWidth: 1200, alignment: .leading)
-    }
-}
